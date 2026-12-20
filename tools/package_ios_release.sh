@@ -10,6 +10,9 @@
 #   BUNDLE_ID=com.org.app    Override PRODUCT_BUNDLE_IDENTIFIER
 #   BUILD_NUMBER=2           Override CURRENT_PROJECT_VERSION
 #   MARKETING_VERSION=1.0.1  Override MARKETING_VERSION
+#   PROFILE_NAME="..."       Use an existing provisioning profile by name (manual signing;
+#                            skips automatic profile creation, which fails on teams with no
+#                            registered devices — required for App Store distribution here)
 #
 # Note: Archives are staged on APFS ($TMPDIR) and zipped with ditto --norsrc
 # so exFAT volumes (like external USB drives) never inject ._* AppleDouble
@@ -113,7 +116,15 @@ else
     exit 1
   fi
   echo "==> 4. Building SIGNED Release archive (Team $TEAM_ID)"
-  XCODE_ARGS+=("DEVELOPMENT_TEAM=$TEAM_ID" "-allowProvisioningUpdates")
+  if [[ -n "${PROFILE_NAME:-}" ]]; then
+    echo "    Using manual signing with profile: $PROFILE_NAME"
+    XCODE_ARGS+=("DEVELOPMENT_TEAM=$TEAM_ID" "PROVISIONING_PROFILE_SPECIFIER=$PROFILE_NAME" "CODE_SIGN_STYLE=Manual")
+    if [[ -n "${CODE_SIGN_IDENTITY_OVERRIDE:-}" ]]; then
+      XCODE_ARGS+=("CODE_SIGN_IDENTITY=$CODE_SIGN_IDENTITY_OVERRIDE")
+    fi
+  else
+    XCODE_ARGS+=("DEVELOPMENT_TEAM=$TEAM_ID" "-allowProvisioningUpdates")
+  fi
 fi
 
 COPYFILE_DISABLE=1 xcodebuild archive "${XCODE_ARGS[@]}"
@@ -139,6 +150,14 @@ else
   cp "$EXPORT_OPTS" "$STAGE_OPTS"
   /usr/libexec/PlistBuddy -c "Add :teamID string $TEAM_ID" "$STAGE_OPTS" 2>/dev/null || \
     /usr/libexec/PlistBuddy -c "Set :teamID $TEAM_ID" "$STAGE_OPTS"
+  if [[ -n "${PROFILE_NAME:-}" ]]; then
+    BUNDLE_ID_FINAL="${BUNDLE_ID:-com.appdeveloper365.cosmicatlasid}"
+    /usr/libexec/PlistBuddy -c "Set :signingStyle manual" "$STAGE_OPTS" 2>/dev/null || \
+      /usr/libexec/PlistBuddy -c "Add :signingStyle string manual" "$STAGE_OPTS"
+    /usr/libexec/PlistBuddy -c "Add :provisioningProfiles dict" "$STAGE_OPTS" 2>/dev/null || true
+    /usr/libexec/PlistBuddy -c "Add :provisioningProfiles:$BUNDLE_ID_FINAL string $PROFILE_NAME" "$STAGE_OPTS" 2>/dev/null || \
+      /usr/libexec/PlistBuddy -c "Set :provisioningProfiles:$BUNDLE_ID_FINAL $PROFILE_NAME" "$STAGE_OPTS"
+  fi
 
   echo "==> 6. Exporting App Store Connect .ipa"
   COPYFILE_DISABLE=1 xcodebuild -exportArchive \
