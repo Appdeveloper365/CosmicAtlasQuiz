@@ -137,12 +137,12 @@ input, textarea, select {
     linear-gradient(var(--accent), var(--accent)) right bottom / 2px 18px;
   background-repeat: no-repeat;
   filter: drop-shadow(0 0 6px rgba(110, 231, 255, 0.8));
-  animation: retPulse 1.1s ease-in-out infinite;
+  animation: retPulse 2.6s ease-in-out infinite;
 }
 
 @keyframes retPulse {
-  0%, 100% { opacity: 0.95; }
-  50% { opacity: 0.4; }
+  0%, 100% { opacity: 0.85; }
+  50% { opacity: 0.55; }
 }
 
 /* --- Tier transition fade --------------------------------------------------- */
@@ -299,6 +299,25 @@ body.in-mode #guide-toggle { left: calc(462px + env(safe-area-inset-left, 0px));
   -webkit-backdrop-filter: blur(14px);
 }
 #guide-toggle:hover { border-color: var(--accent); color: var(--accent); }
+
+/* Gear pill that reopens the object-details panel after it auto-collapses */
+#tel-toggle {
+  position: fixed;
+  right: calc(16px + env(safe-area-inset-right, 0px));
+  top: calc(64px + env(safe-area-inset-top, 0px));
+  z-index: 11;
+  background: var(--panel);
+  border: 1px solid var(--panel-border);
+  color: var(--text);
+  padding: 8px 14px;
+  border-radius: 999px;
+  cursor: pointer;
+  font-family: var(--font);
+  font-size: 13px;
+  backdrop-filter: blur(14px);
+  -webkit-backdrop-filter: blur(14px);
+}
+#tel-toggle:hover { border-color: var(--accent); color: var(--accent); }
 
 #guide-search {
   margin: 4px 16px 10px;
@@ -873,6 +892,7 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
   <div class="panel-head"><h2 id="tel-name">—</h2><button id="tel-close" aria-label="Close details">×</button></div>
   <div id="tel-body"></div>
 </aside>
+<button id="tel-toggle" class="hidden" aria-label="Show object details">⚙ Details</button>
 
 <!-- Spotter Quiz card -->
 <section id="quiz-card" class="card hidden" aria-label="Spotter quiz">
@@ -4635,12 +4655,13 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
         me.mysteryGroup.position.copy(me.node.getWorldPosition(_mysteryV));
       }
       if (me && me.mysteryBeacon) {
-        // Sharp on/off flash: mostly dark, brief bright strobe.
+        // Gentle breathing glow: a slow, gradual sine swell instead of
+        // the old sharp on/off strobe, which read as flashy on screen.
         // Reduced-motion users get a steady, dimmer beacon instead.
-        var flash = reducedMotion ? 0.3
-          : Math.pow(Math.max(0, Math.sin(this.elapsed * 4.2)), 6);
-        me.mysteryBeacon.material.opacity = 0.22 + 0.78 * flash;
-        var bs = me.mysteryBeaconBase * (1 + (reducedMotion ? 0 : 0.35 * flash));
+        var glow = reducedMotion ? 0.5
+          : 0.5 + 0.5 * Math.sin(this.elapsed * 1.4);
+        me.mysteryBeacon.material.opacity = 0.45 + 0.3 * glow;
+        var bs = me.mysteryBeaconBase * (1 + 0.08 * glow);
         me.mysteryBeacon.scale.set(bs, bs, 1);
       }
     }
@@ -4839,7 +4860,10 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
     els.ladderCard.classList.toggle('hidden', m !== 'ladder');
     // A live question must never sit next to the panel that names the
     // answer; telemetry reopens automatically when the quiz is answered.
-    if (m !== 'free') els.telemetry.classList.add('hidden');
+    if (m !== 'free') {
+      els.telemetry.classList.add('hidden');
+      $('tel-toggle').classList.add('hidden');
+    }
     // Always tear down the other mode's state: an abandoned quiz must not
     // keep its 45s timer running in the background (phantom timeout).
     if (m !== 'quiz') cleanupQuiz();
@@ -5186,6 +5210,31 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
 
   /* --- Telemetry / info panel ---------------------------------------------------------------------- */
 
+  // The details panel auto-collapses to a small gear pill after a short
+  // display so it never lingers over the atlas; the gear reopens it.
+  var TEL_AUTOHIDE_MS = 8000;
+  var telHideTimer = null;
+  var telLastId = null;
+
+  function scheduleTelAutoHide() {
+    if (telHideTimer) clearTimeout(telHideTimer);
+    telHideTimer = setTimeout(function () {
+      telHideTimer = null;
+      els.telemetry.classList.add('hidden');
+      if (telLastId) $('tel-toggle').classList.remove('hidden');
+    }, TEL_AUTOHIDE_MS);
+  }
+
+  function cancelTelAutoHide() {
+    if (telHideTimer) { clearTimeout(telHideTimer); telHideTimer = null; }
+  }
+
+  function showTelGear() {
+    cancelTelAutoHide();
+    els.telemetry.classList.add('hidden');
+    if (telLastId) $('tel-toggle').classList.remove('hidden');
+  }
+
   function showInfo(id) {
     var o = byId[id];
     if (!o) return;
@@ -5221,6 +5270,9 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
     // would start a second random quiz whose delayed tier transition can
     // hijack the camera and scene mid-flight.
     if (qb) qb.addEventListener('click', function () { setMode('quiz', id); });
+    telLastId = id;
+    $('tel-toggle').classList.add('hidden');
+    scheduleTelAutoHide();
   }
 
   /* --- Selection by clicking ------------------------------------------------------------------------ */
@@ -5312,7 +5364,15 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
   $('guide-close').addEventListener('click', function () { els.guide.classList.add('hidden'); });
   els.guideSearch.addEventListener('input', renderGuide);
 
-  $('tel-close').addEventListener('click', function () { els.telemetry.classList.add('hidden'); });
+  $('tel-close').addEventListener('click', showTelGear);
+  $('tel-toggle').addEventListener('click', function () {
+    if (telLastId) showInfo(telLastId);
+  });
+  // Reading pauses the auto-collapse; leaving the panel restarts it.
+  els.telemetry.addEventListener('pointerenter', cancelTelAutoHide);
+  els.telemetry.addEventListener('pointerleave', function () {
+    if (!els.telemetry.classList.contains('hidden')) scheduleTelAutoHide();
+  });
 
   $('quiz-next').addEventListener('click', function () { startQuiz(); });
   $('quiz-quit').addEventListener('click', function () { setMode('free'); });
@@ -5330,7 +5390,8 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
     var typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
     if (ev.key === 'Escape') {
       els.guide.classList.add('hidden');
-      els.telemetry.classList.add('hidden');
+      if (telLastId && !els.telemetry.classList.contains('hidden')) showTelGear();
+      else { cancelTelAutoHide(); els.telemetry.classList.add('hidden'); }
       if (mode !== 'free') setMode('free');
       else engine.releaseFocus();
       return;

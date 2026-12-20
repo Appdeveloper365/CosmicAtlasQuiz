@@ -182,7 +182,10 @@
     els.ladderCard.classList.toggle('hidden', m !== 'ladder');
     // A live question must never sit next to the panel that names the
     // answer; telemetry reopens automatically when the quiz is answered.
-    if (m !== 'free') els.telemetry.classList.add('hidden');
+    if (m !== 'free') {
+      els.telemetry.classList.add('hidden');
+      $('tel-toggle').classList.add('hidden');
+    }
     // Always tear down the other mode's state: an abandoned quiz must not
     // keep its 45s timer running in the background (phantom timeout).
     if (m !== 'quiz') cleanupQuiz();
@@ -529,6 +532,31 @@
 
   /* --- Telemetry / info panel ---------------------------------------------------------------------- */
 
+  // The details panel auto-collapses to a small gear pill after a short
+  // display so it never lingers over the atlas; the gear reopens it.
+  var TEL_AUTOHIDE_MS = 8000;
+  var telHideTimer = null;
+  var telLastId = null;
+
+  function scheduleTelAutoHide() {
+    if (telHideTimer) clearTimeout(telHideTimer);
+    telHideTimer = setTimeout(function () {
+      telHideTimer = null;
+      els.telemetry.classList.add('hidden');
+      if (telLastId) $('tel-toggle').classList.remove('hidden');
+    }, TEL_AUTOHIDE_MS);
+  }
+
+  function cancelTelAutoHide() {
+    if (telHideTimer) { clearTimeout(telHideTimer); telHideTimer = null; }
+  }
+
+  function showTelGear() {
+    cancelTelAutoHide();
+    els.telemetry.classList.add('hidden');
+    if (telLastId) $('tel-toggle').classList.remove('hidden');
+  }
+
   function showInfo(id) {
     var o = byId[id];
     if (!o) return;
@@ -564,6 +592,9 @@
     // would start a second random quiz whose delayed tier transition can
     // hijack the camera and scene mid-flight.
     if (qb) qb.addEventListener('click', function () { setMode('quiz', id); });
+    telLastId = id;
+    $('tel-toggle').classList.add('hidden');
+    scheduleTelAutoHide();
   }
 
   /* --- Selection by clicking ------------------------------------------------------------------------ */
@@ -655,7 +686,15 @@
   $('guide-close').addEventListener('click', function () { els.guide.classList.add('hidden'); });
   els.guideSearch.addEventListener('input', renderGuide);
 
-  $('tel-close').addEventListener('click', function () { els.telemetry.classList.add('hidden'); });
+  $('tel-close').addEventListener('click', showTelGear);
+  $('tel-toggle').addEventListener('click', function () {
+    if (telLastId) showInfo(telLastId);
+  });
+  // Reading pauses the auto-collapse; leaving the panel restarts it.
+  els.telemetry.addEventListener('pointerenter', cancelTelAutoHide);
+  els.telemetry.addEventListener('pointerleave', function () {
+    if (!els.telemetry.classList.contains('hidden')) scheduleTelAutoHide();
+  });
 
   $('quiz-next').addEventListener('click', function () { startQuiz(); });
   $('quiz-quit').addEventListener('click', function () { setMode('free'); });
@@ -673,7 +712,8 @@
     var typing = tag === 'INPUT' || tag === 'SELECT' || tag === 'TEXTAREA';
     if (ev.key === 'Escape') {
       els.guide.classList.add('hidden');
-      els.telemetry.classList.add('hidden');
+      if (telLastId && !els.telemetry.classList.contains('hidden')) showTelGear();
+      else { cancelTelAutoHide(); els.telemetry.classList.add('hidden'); }
       if (mode !== 'free') setMode('free');
       else engine.releaseFocus();
       return;

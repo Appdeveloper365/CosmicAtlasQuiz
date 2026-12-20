@@ -933,12 +933,13 @@
         me.mysteryGroup.position.copy(me.node.getWorldPosition(_mysteryV));
       }
       if (me && me.mysteryBeacon) {
-        // Sharp on/off flash: mostly dark, brief bright strobe.
+        // Gentle breathing glow: a slow, gradual sine swell instead of
+        // the old sharp on/off strobe, which read as flashy on screen.
         // Reduced-motion users get a steady, dimmer beacon instead.
-        var flash = reducedMotion ? 0.3
-          : Math.pow(Math.max(0, Math.sin(this.elapsed * 4.2)), 6);
-        me.mysteryBeacon.material.opacity = 0.22 + 0.78 * flash;
-        var bs = me.mysteryBeaconBase * (1 + (reducedMotion ? 0 : 0.35 * flash));
+        var glow = reducedMotion ? 0.5
+          : 0.5 + 0.5 * Math.sin(this.elapsed * 1.4);
+        me.mysteryBeacon.material.opacity = 0.45 + 0.3 * glow;
+        var bs = me.mysteryBeaconBase * (1 + 0.08 * glow);
         me.mysteryBeacon.scale.set(bs, bs, 1);
       }
     }
