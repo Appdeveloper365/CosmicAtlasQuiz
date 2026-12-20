@@ -58,7 +58,7 @@
     );
   } catch (err) {
     document.getElementById('intro-note').textContent =
-      'WebGL is unavailable in this browser, so the atlas cannot render. Try a recent Chrome, Firefox, Edge, or Safari.';
+      'Graphics acceleration (WebGL) is unavailable on this device, so the atlas cannot render. Please restart the app or update your device software.';
     throw err;
   }
 
@@ -180,6 +180,9 @@
     });
     els.quizCard.classList.toggle('hidden', m !== 'quiz');
     els.ladderCard.classList.toggle('hidden', m !== 'ladder');
+    // A live question must never sit next to the panel that names the
+    // answer; telemetry reopens automatically when the quiz is answered.
+    if (m !== 'free') els.telemetry.classList.add('hidden');
     // Always tear down the other mode's state: an abandoned quiz must not
     // keep its 45s timer running in the background (phantom timeout).
     if (m !== 'quiz') cleanupQuiz();
@@ -565,7 +568,7 @@
 
   /* --- Selection by clicking ------------------------------------------------------------------------ */
 
-  // Pointer events (not mouse events) so tap-to-inspect works on touch
+  // Pointer events (not mouse events) so tap-to-select works on touch
   // screens too. The 5px threshold still distinguishes taps from drags.
   var downPos = null;
   engine.canvas.addEventListener('pointerdown', function (ev) { downPos = [ev.clientX, ev.clientY]; });
@@ -577,9 +580,12 @@
     if (mode !== 'free') return;
     var id = engine.pick(ev.clientX, ev.clientY);
     if (id) {
-      engine.flyTo(id);
-      showInfo(id);
       sfx('click');
+      // Selecting an object generates a spotter question about it: the
+      // camera flies to the target and a quiz starts on that exact
+      // object. Telemetry (which would spoil the name) stays closed
+      // until the question is answered — showInfo() reopens it then.
+      setMode('quiz', id);
     }
   });
 

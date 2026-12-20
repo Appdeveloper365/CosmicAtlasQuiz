@@ -369,6 +369,21 @@
     return toTexture(c);
   }
 
+  function pointTexture() {
+    // Soft round star sprite for point clouds. Without a map, THREE.Points
+    // draws hard squares — fine at a distance, blocky up close.
+    var s = 32;
+    var c = makeCanvas(s, s);
+    var ctx = c.getContext('2d');
+    var g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.35, 'rgba(255,255,255,0.85)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, s, s);
+    return toTexture(c);
+  }
+
   function ringTexture() {
     // Radial stripes for Saturn's rings (RingGeometry UVs are planar).
     var s = 256;
@@ -398,6 +413,7 @@
     ringMarkerTexture: ringMarkerTexture,
     nebulaTexture: nebulaTexture,
     galaxyTexture: galaxyTexture,
+    pointTexture: pointTexture,
     ringTexture: ringTexture
   };
 

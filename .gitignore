@@ -5,3 +5,7 @@ Library/
 
 # dev artifacts (keep if you want the screenshots versioned; delete this line otherwise)
 # screenshot-*.jpg
+
+# iOS build output
+ios/build/
+ios/dist/

@@ -31,7 +31,9 @@ dead intro screen. Use `cosmic-atlas-id.html` for that.
 | Input | Action |
 |---|---|
 | Drag / scroll / right-drag | Orbit / zoom / pan (OrbitControls) |
-| Click an object | Fly to it + open telemetry |
+| Touch: one-finger drag / pinch | Orbit / zoom (OrbitControls) |
+| Click / tap an object (mouse or touch) | Fly to it + generate a Spotter Quiz question about it |
+| Field Guide item | Fly to it + open telemetry (browsing path, no question) |
 | Zoom far out (Solar tier) | Auto-cross into the Deep Sky tier |
 | Zoom into the Sol marker (Deep tier) | Auto-enter the Solar System tier |
 | `Space` | Pause / resume time |

@@ -15,6 +15,14 @@
   var Tex = window.CosmicTextures;
 
   var _mysteryV = new THREE.Vector3();
+  var _msV = new THREE.Vector3();
+
+  // One shared soft-star sprite for every point cloud (see Tex.pointTexture).
+  var _pointTex = null;
+  function pointTex() { return _pointTex || (_pointTex = Tex.pointTexture()); }
+
+  // How many object labels stay on screen at once (nearest first).
+  var LABEL_CAP = 32;
 
   // Respect prefers-reduced-motion: no pulsing rings or flashing beacon.
   var reducedMotion = !!(window.matchMedia &&
@@ -53,12 +61,22 @@
     this.objects = {};       // id -> entry
     this.pickables = [];
     this.orbitLines = [];
+    this.regionMeshes = [];  // translucent region shells (fade near camera)
     this.tweens = [];
     this.focusId = null;
     this.prevFocusPos = null;
     this.mysteryId = null;
     this.settings = { labels: true, orbits: true, trueScale: false };
     this.elapsed = 0;
+
+    // Card-aware view shift: while a quiz/ladder card is open the rendered
+    // view is offset so the mystery object lands in the free screen area
+    // instead of hiding behind the card. Applied via camera view offset, so
+    // labels, the reticle and click picking all stay consistent.
+    this.viewShift = { x: 0, y: 0 };
+    this.viewShiftApplied = false;
+    this._appliedX = 0; this._appliedY = 0;
+    this._appliedW = 0; this._appliedH = 0;
 
     this.raycaster = new THREE.Raycaster();
 
@@ -127,6 +145,7 @@
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     var mat = new THREE.PointsMaterial({
       size: size, vertexColors: true, sizeAttenuation: true,
+      map: pointTex(), blending: THREE.AdditiveBlending,
       transparent: true, opacity: 0.9, depthWrite: false
     });
     scene.add(new THREE.Points(geo, mat));
@@ -166,6 +185,7 @@
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     var mat = new THREE.PointsMaterial({
       size: 2.6, vertexColors: true, sizeAttenuation: true,
+      map: pointTex(), blending: THREE.AdditiveBlending,
       transparent: true, opacity: 0.75, depthWrite: false
     });
     this.sceneDeep.add(new THREE.Points(geo, mat));
@@ -321,6 +341,7 @@
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     var mat = new THREE.PointsMaterial({
       size: v.pointSize || 0.5, color: new THREE.Color(v.color || '#b8a88f'),
+      map: pointTex(), blending: THREE.AdditiveBlending,
       transparent: true, opacity: 0.8, depthWrite: false
     });
     var pts = new THREE.Points(geo, mat);
@@ -347,8 +368,9 @@
       var geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       node = new THREE.Points(geo, new THREE.PointsMaterial({
-        size: 1.6, color: new THREE.Color(v.color), transparent: true,
-        opacity: v.opacity * 2.2, depthWrite: false
+        size: 1.6, color: new THREE.Color(v.color),
+        map: pointTex(), blending: THREE.AdditiveBlending,
+        transparent: true, opacity: v.opacity * 2.2, depthWrite: false
       }));
       this.sceneSolar.add(node);
       this.registerObject(o, node, { radius: r, pickable: false, labelOffset: new THREE.Vector3(0, r, 0) });
@@ -413,7 +435,9 @@
     }));
     solSprite.scale.set(7, 7, 1);
     scene.add(solSprite);
-    this.registerObject(solData, solSprite, { radius: 3.5, isSolMarker: true });
+    this.registerObject(solData, solSprite, {
+      radius: 3.5, isSolMarker: true, minPx: 7, spriteScale: true, baseScale: 7
+    });
 
     DATA.objects.forEach(function (o) {
       if (o.tier === 'solar') return;
@@ -458,7 +482,9 @@
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
         node = new THREE.Points(geo, new THREE.PointsMaterial({
-          size: 1.1, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false
+          size: 1.1, vertexColors: true,
+          map: pointTex(), blending: THREE.AdditiveBlending,
+          transparent: true, opacity: 0.95, depthWrite: false
         }));
         entry.pickable = false;
       } else if (v.kind === 'blackhole') {
@@ -482,6 +508,16 @@
       if (!node) return;
       node.position.copy(self.deepPosition(o));
       scene.add(node);
+      // Minimum screen-space size: distant deep-sky objects get scaled up
+      // just enough to stay ~9px on screen instead of shrinking to a
+      // sub-pixel speck (textures are 256px soft blobs, so upscaling a
+      // few pixels is visually free). Regions are excluded — they are
+      // already large and get the proximity fade instead.
+      if (v.kind !== 'region') {
+        entry.minPx = 9;
+        if (node.isSprite) { entry.spriteScale = true; entry.baseScale = node.scale.x; }
+        else entry.baseScale = 1;
+      }
       self.registerObject(o, node, entry);
     });
   };
@@ -496,7 +532,7 @@
         new THREE.SphereGeometry(size, 36, 24),
         new THREE.MeshBasicMaterial({
           color: color, transparent: true, opacity: v.opacity || 0.05,
-          side: THREE.DoubleSide, depthWrite: false
+          side: THREE.FrontSide, depthWrite: false
         })
       );
     } else if (v.shape === 'ellipsoid') {
@@ -504,7 +540,7 @@
         new THREE.SphereGeometry(size, 36, 24),
         new THREE.MeshBasicMaterial({
           color: color, transparent: true, opacity: v.opacity || 0.06,
-          side: THREE.DoubleSide, depthWrite: false
+          side: THREE.FrontSide, depthWrite: false
         })
       );
       node.scale.set(1.15, 0.62, 0.85);
@@ -545,12 +581,62 @@
         new THREE.SphereGeometry(spread, 24, 16),
         new THREE.MeshBasicMaterial({
           color: color, transparent: true, opacity: 0.04,
-          side: THREE.DoubleSide, depthWrite: false
+          side: THREE.FrontSide, depthWrite: false
         })
       );
       node.add(halo);
     }
+    // Track every translucent shell in the region so the proximity fade
+    // can dim it as the camera approaches (front faces only: drawing both
+    // sides doubled the muddy veil when regions overlap).
+    if (node) {
+      var self = this;
+      node.traverse(function (obj) {
+        if (obj.isMesh && obj.material) {
+          self.regionMeshes.push({
+            mesh: obj, mat: obj.material,
+            base: obj.material.opacity, r: size
+          });
+        }
+      });
+    }
     return node;
+  };
+
+  /* --- Visibility passes ------------------------------------------------------ */
+
+  // Keep deep-sky objects at least minPx tall on screen regardless of
+  // camera distance. Screen px per world unit at distance d is
+  // h / (2 d tan(fov/2)), so required scale = minPx * d * 2 tan(fov/2) / h.
+  Engine.prototype.updateMinScales = function () {
+    if (this.tier !== 'deep') return;
+    var h = this.canvas.clientHeight || window.innerHeight;
+    if (!h) return;
+    var k = 2 * Math.tan(this.camera.fov * Math.PI / 360) / h;
+    var self = this;
+    Object.keys(this.objects).forEach(function (id) {
+      var e = self.objects[id];
+      if (!e.minPx || e.tierGroup !== 'deep') return;
+      e.node.getWorldPosition(_msV);
+      var need = e.minPx * _msV.distanceTo(self.camera.position) * k;
+      var s = Math.max(e.baseScale || 1, need);
+      if (e.spriteScale) e.node.scale.set(s, s, 1);
+      else e.node.scale.setScalar(s);
+    });
+  };
+
+  // Fade translucent region shells out as the camera approaches or enters
+  // them, so the objects *inside* the region stay clearly visible; from
+  // afar the boundary is still fully drawn.
+  Engine.prototype.updateRegionFade = function () {
+    for (var i = 0; i < this.regionMeshes.length; i++) {
+      var rf = this.regionMeshes[i];
+      rf.mesh.getWorldPosition(_msV);
+      var d = _msV.distanceTo(this.camera.position);
+      var f = Math.min(1, Math.max(0, d / (rf.r * 0.85)));
+      rf.mat.opacity = rf.base * f;
+      rf.mesh.visible = f > 0.03;
+    }
   };
 
   /* --- Camera, tiers, focus ------------------------------------------------- */
@@ -619,7 +705,7 @@
       this.mysteryId = id;
       // The real object stays fully visible: identification is about the
       // object itself and its surrounding landmarks, not a hidden
-      // silhouette. The beacon / ring / reticle mark which object is
+      // silhouette. The beacon / reticle mark which object is
       // in question.
       // Attach to the TARGET's tier scene, not this.scene: tier switches
       // happen ~360ms later in transitionToTier, and indicators parented
@@ -630,14 +716,6 @@
       e.mysteryGroup = grp;
       e.node.getWorldPosition(grp.position);
 
-      var s = Math.max((e.radius || 3) * 2.2, 5);
-      var ring = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: Tex.ringMarkerTexture(), transparent: true, depthWrite: false,
-        depthTest: false
-      }));
-      ring.scale.set(s * 1.3, s * 1.3, 1);
-      ring.renderOrder = 998;
-      grp.add(ring);
       // Flashing beacon bulb so the mystery object is unmistakable.
       // depthTest off + high renderOrder: always drawn on top of the
       // silhouette disc and any geometry in front of it.
@@ -649,17 +727,14 @@
       var bs = Math.max((e.radius || 3) * 1.6, 4);
       beacon.scale.set(bs, bs, 1);
       grp.add(beacon);
-      e.mysteryRing = ring;
       e.mysteryBeacon = beacon;
       e.mysteryBeaconBase = bs;
-      e.mysteryBase = s * 1.3;
       // Suppress the name label while the question is live (no free
       // answers) — but never hide the object itself.
       e.labelMystery = true;
     } else {
       if (e.mysteryGroup && e.mysteryGroup.parent) e.mysteryGroup.parent.remove(e.mysteryGroup);
-      e.mysteryRing = null;
-      e.mysteryBeacon = null; e.mysteryBeaconBase = 0; e.mysteryBase = 0;
+      e.mysteryBeacon = null; e.mysteryBeaconBase = 0;
       e.mysteryGroup = null;
       e.labelMystery = false;
       if (e.labelEl) { e.labelEl.textContent = e.data.name; e.labelEl.classList.remove('mystery'); }
@@ -694,6 +769,9 @@
     var h = this.canvas.clientHeight || window.innerHeight;
     var v = new THREE.Vector3();
     var self = this;
+    // Two passes: project everything eligible, then keep the nearest
+    // LABEL_CAP so distant labels never pile into an unreadable jumble.
+    var candidates = [];
     Object.keys(this.objects).forEach(function (id) {
       var e = self.objects[id];
       if (!e.labelEl) return;
@@ -711,12 +789,21 @@
       if (dist > maxD && !always) { el.style.display = 'none'; return; }
       v.project(self.camera);
       if (v.z > 1 || v.z < -1) { el.style.display = 'none'; return; }
-      var x = (v.x * 0.5 + 0.5) * w;
-      var y = (-v.y * 0.5 + 0.5) * h;
-      el.style.display = 'block';
-      el.style.transform = 'translate(-50%,-140%) translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
-      var fade = dist > maxD * 0.6 ? Math.max(0.25, 1 - (dist - maxD * 0.6) / (maxD * 0.4)) : 1;
-      el.style.opacity = always ? 1 : fade.toFixed(2);
+      candidates.push({
+        el: el, dist: dist, maxD: maxD, always: always,
+        x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h
+      });
+    });
+    candidates.sort(function (a, b) { return a.dist - b.dist; });
+    var shown = 0;
+    candidates.forEach(function (c) {
+      var visible = c.always || shown < LABEL_CAP;
+      if (visible && !c.always) shown++;
+      if (!visible) { c.el.style.display = 'none'; return; }
+      c.el.style.display = 'block';
+      c.el.style.transform = 'translate(-50%,-140%) translate(' + c.x.toFixed(1) + 'px,' + c.y.toFixed(1) + 'px)';
+      var fade = c.dist > c.maxD * 0.6 ? Math.max(0.25, 1 - (c.dist - c.maxD * 0.6) / (c.maxD * 0.4)) : 1;
+      c.el.style.opacity = c.always ? 1 : fade.toFixed(2);
     });
 
     // Screen-space targeting reticle locked onto the mystery object
@@ -740,6 +827,60 @@
     }
   };
 
+  /* --- Card-aware view shift ------------------------------------------------- */
+
+  Engine.prototype.updateCardViewShift = function (dt) {
+    var w = this.canvas.clientWidth || window.innerWidth;
+    var h = this.canvas.clientHeight || window.innerHeight;
+    var quiz = document.getElementById('quiz-card');
+    var ladder = document.getElementById('ladder-card');
+    var el = null;
+    if (quiz && !quiz.classList.contains('hidden')) el = quiz;
+    else if (ladder && !ladder.classList.contains('hidden')) el = ladder;
+
+    var tx = 0, ty = 0;
+    if (el) {
+      var r = el.getBoundingClientRect();
+      // Robust placement detection (no fragile top/width thresholds):
+      // anchored-left column vs. bottom-anchored sheet.
+      var anchoredLeft = r.left < w * 0.15 && r.width <= w * 0.62;
+      var bottomSheet = !anchoredLeft && r.bottom > h * 0.55;
+      if (anchoredLeft) {
+        // Left column (wide screens): put the object in the free area right of it.
+        var freeCX = (Math.max(r.right, w * 0.25) + w) / 2;
+        tx = Math.max(0, Math.min(0.3 * w, freeCX - w / 2));
+      } else if (bottomSheet) {
+        // Bottom sheet (narrow screens): put the object in the free band above.
+        var topInset = 64; // top bar height
+        var freeCY = (topInset + Math.max(r.top, topInset + 60)) / 2;
+        ty = Math.max(-0.3 * h, Math.min(0, freeCY - h / 2));
+      }
+    }
+
+    var k = Math.min(1, dt * 5); // smooth glide (~0.6s to settle)
+    this.viewShift.x += (tx - this.viewShift.x) * k;
+    this.viewShift.y += (ty - this.viewShift.y) * k;
+    if (Math.abs(tx - this.viewShift.x) < 0.25) this.viewShift.x = tx;
+    if (Math.abs(ty - this.viewShift.y) < 0.25) this.viewShift.y = ty;
+
+    var sx = this.viewShift.x, sy = this.viewShift.y;
+    if (Math.abs(sx) > 0.25 || Math.abs(sy) > 0.25) {
+      // Render a window offset by (-sx, -sy): content moves (+sx, +sy) px,
+      // i.e. the object glides into the free area beside/above the card.
+      if (!this.viewShiftApplied || w !== this._appliedW || h !== this._appliedH ||
+          Math.abs(sx - this._appliedX) > 0.1 || Math.abs(sy - this._appliedY) > 0.1) {
+        this.camera.setViewOffset(w, h, -sx, -sy, w, h);
+        this._appliedX = sx; this._appliedY = sy;
+        this._appliedW = w; this._appliedH = h;
+        this.viewShiftApplied = true;
+      }
+    } else if (this.viewShiftApplied) {
+      this.camera.clearViewOffset();
+      this.viewShiftApplied = false;
+      this._appliedX = 0; this._appliedY = 0;
+    }
+  };
+
   /* --- Main update -------------------------------------------------------------- */
 
   Engine.prototype.resize = function () {
@@ -752,8 +893,11 @@
 
   Engine.prototype.update = function (dt) {
     this.elapsed += dt;
+    this.updateCardViewShift(dt);
     if (!this.paused) this.simYears += dt * this.timeScale;
     this.updateSolarPositions();
+    this.updateMinScales();
+    this.updateRegionFade();
 
     // Camera tweens
     for (var i = this.tweens.length - 1; i >= 0; i--) {
@@ -781,16 +925,12 @@
       }
     }
 
-    // Mystery ring pulse + flashing beacon bulb
+    // Flashing beacon bulb on the mystery object
     if (this.mysteryId) {
       var me = this.objects[this.mysteryId];
       if (me && me.mysteryGroup) {
         // Follow the object as it orbits
         me.mysteryGroup.position.copy(me.node.getWorldPosition(_mysteryV));
-      }
-      if (me && me.mysteryRing) {
-        var s = me.mysteryBase * (1 + (reducedMotion ? 0 : 0.12 * Math.sin(this.elapsed * 5)));
-        me.mysteryRing.scale.set(s, s, 1);
       }
       if (me && me.mysteryBeacon) {
         // Sharp on/off flash: mostly dark, brief bright strobe.

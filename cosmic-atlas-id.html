@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="color-scheme" content="dark">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23050810'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%236ee7ff'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
 <title>Cosmic Atlas ID — 3D Space Identification Game</title>
@@ -40,6 +40,16 @@ html, body {
   color: var(--text);
   font-family: var(--font);
   font-size: 15px;
+  -webkit-tap-highlight-color: transparent;
+  -webkit-touch-callout: none;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+input, textarea, select {
+  -webkit-user-select: auto;
+  user-select: auto;
+  -webkit-touch-callout: default;
 }
 
 #gl {
@@ -74,6 +84,10 @@ html, body {
   text-shadow: 0 1px 4px rgba(0, 0, 0, 0.9), 0 0 8px rgba(0, 0, 0, 0.7);
   white-space: nowrap;
   will-change: transform, opacity;
+  /* Subtle pill so labels stay readable over bright nebulae/galaxies */
+  background: rgba(4, 7, 14, 0.55);
+  padding: 2px 9px 2px 7px;
+  border-radius: 999px;
 }
 
 .obj-label::before {
@@ -155,7 +169,7 @@ html, body {
   display: flex;
   align-items: center;
   gap: 18px;
-  padding: 10px 16px;
+  padding: calc(10px + env(safe-area-inset-top, 0px)) calc(16px + env(safe-area-inset-right, 0px)) 10px calc(16px + env(safe-area-inset-left, 0px));
   background: linear-gradient(180deg, rgba(5, 8, 16, 0.85), rgba(5, 8, 16, 0));
   z-index: 10;
   flex-wrap: wrap;
@@ -221,9 +235,9 @@ html, body {
 
 .panel {
   position: fixed;
-  top: 64px;
+  top: calc(64px + env(safe-area-inset-top, 0px));
   width: 320px;
-  max-height: calc(100vh - 150px);
+  max-height: calc(100vh - 150px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   display: flex;
   flex-direction: column;
   background: var(--panel);
@@ -235,14 +249,14 @@ html, body {
   overflow: hidden;
 }
 
-#guide { left: 16px; }
-#telemetry { right: 16px; }
+#guide { left: calc(16px + env(safe-area-inset-left, 0px)); }
+#telemetry { right: calc(16px + env(safe-area-inset-right, 0px)); }
 
 /* While a quiz/ladder card is open it owns the top-left slot; shift the
    Field Guide (and its toggle) to the right of the card so they never
    stack on top of each other. Narrow screens re-assert left:16px below. */
 body.in-mode #guide,
-body.in-mode #guide-toggle { left: 462px; }
+body.in-mode #guide-toggle { left: calc(462px + env(safe-area-inset-left, 0px)); }
 
 .panel-head {
   display: flex;
@@ -270,8 +284,8 @@ body.in-mode #guide-toggle { left: 462px; }
 
 #guide-toggle {
   position: fixed;
-  left: 16px;
-  top: 64px;
+  left: calc(16px + env(safe-area-inset-left, 0px));
+  top: calc(64px + env(safe-area-inset-top, 0px));
   z-index: 11;
   background: var(--panel);
   border: 1px solid var(--panel-border);
@@ -415,32 +429,32 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
   border-radius: var(--radius);
   backdrop-filter: blur(14px);
   -webkit-backdrop-filter: blur(14px);
-  padding: 16px 20px;
+  padding: 12px 16px;
   z-index: 12;
 }
 
 .card-head {
   display: flex;
   align-items: center;
-  gap: 12px;
-  font-size: 12px;
+  gap: 10px;
+  font-size: 11px;
   letter-spacing: 0.18em;
   color: var(--accent);
   font-weight: 700;
-  margin-bottom: 10px;
+  margin-bottom: 6px;
 }
 
 /* Quiz / ladder cards sit in a left-side column so the object under
    question and its surrounding landmarks stay visible in the center. */
 #quiz-card,
 #ladder-card {
-  left: 16px;
+  left: calc(16px + env(safe-area-inset-left, 0px));
   right: auto;
-  top: 64px;
+  top: calc(64px + env(safe-area-inset-top, 0px));
   bottom: auto;
   transform: none;
-  width: min(430px, calc(100vw - 24px));
-  max-height: calc(100vh - 170px);
+  width: min(430px, calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+  max-height: calc(100vh - 170px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   overflow-y: auto;
 }
 
@@ -460,54 +474,64 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
   transition: width 0.2s linear;
 }
 
-#quiz-timer { font-family: var(--mono); font-size: 14px; color: var(--text); }
+#quiz-timer { font-family: var(--mono); font-size: 12px; color: var(--text); }
 
 #quiz-free-clue {
-  margin: 0 0 10px;
-  font-size: 14px;
+  margin: 0 0 6px;
+  font-size: 13px;
   color: var(--text);
 }
 
-#quiz-clues { display: flex; flex-direction: column; gap: 6px; margin-bottom: 10px; }
+#quiz-clues { display: flex; flex-direction: row; flex-wrap: wrap; gap: 6px; margin-bottom: 8px; }
 
 .clue-btn {
   background: rgba(255, 255, 255, 0.05);
   border: 1px dashed var(--panel-border);
   color: var(--muted);
-  padding: 6px 12px;
+  padding: 4px 9px;
   border-radius: 8px;
   cursor: pointer;
   font-family: var(--font);
-  font-size: 12px;
-  text-align: left;
+  font-size: 11px;
+  text-align: center;
+  white-space: nowrap;
 }
 .clue-btn:hover:not(:disabled) { color: var(--accent); border-color: var(--accent); }
 .clue-btn:disabled { opacity: 0.55; cursor: default; }
 
 .clue-line {
+  flex-basis: 100%;
   margin: 0;
-  font-size: 13px;
+  font-size: 12px;
   color: var(--amber);
-  line-height: 1.45;
+  line-height: 1.4;
 }
 
+/* Answer options: four compact boxes in a single horizontal row */
 #quiz-options, #ladder-options {
   display: grid;
-  grid-template-columns: 1fr 1fr;
-  gap: 8px;
-  margin-bottom: 10px;
+  grid-template-columns: repeat(4, 1fr);
+  gap: 6px;
+  margin-bottom: 8px;
 }
 
 .option-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 3px;
   background: rgba(255, 255, 255, 0.05);
   border: 1px solid var(--panel-border);
   color: var(--text);
-  padding: 10px 12px;
-  border-radius: 10px;
+  padding: 7px 5px;
+  border-radius: 8px;
   cursor: pointer;
   font-family: var(--font);
-  font-size: 14px;
-  text-align: left;
+  font-size: 12px;
+  line-height: 1.25;
+  text-align: center;
+  overflow-wrap: anywhere;
   transition: background 0.15s, border-color 0.15s;
 }
 .option-btn:hover:not(:disabled) { background: var(--accent-dim); border-color: var(--accent); }
@@ -516,18 +540,18 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
 .opt-key {
   display: inline-block;
   font-family: var(--mono);
-  font-size: 11px;
+  font-size: 10px;
+  line-height: 1.4;
   color: var(--accent);
   border: 1px solid var(--panel-border);
   border-radius: 4px;
-  padding: 1px 5px;
-  margin-right: 8px;
+  padding: 0 6px;
 }
 
-#quiz-type-row { display: flex; gap: 8px; margin-bottom: 10px; }
+#quiz-type-row { display: flex; gap: 8px; margin-bottom: 8px; }
 #quiz-type-row input {
   flex: 1;
-  padding: 10px 12px;
+  padding: 8px 10px;
   background: rgba(255, 255, 255, 0.06);
   border: 1px solid var(--panel-border);
   border-radius: 8px;
@@ -549,11 +573,11 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
 }
 
 .feedback {
-  font-size: 14px;
-  line-height: 1.5;
-  padding: 10px 12px;
+  font-size: 13px;
+  line-height: 1.45;
+  padding: 8px 10px;
   border-radius: 10px;
-  margin-bottom: 10px;
+  margin-bottom: 8px;
 }
 .feedback.good { background: rgba(110, 231, 160, 0.1); border: 1px solid rgba(110, 231, 160, 0.4); }
 .feedback.bad { background: rgba(255, 122, 122, 0.1); border: 1px solid rgba(255, 122, 122, 0.4); }
@@ -571,7 +595,7 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
   background: none;
   border: 1px solid var(--panel-border);
   color: var(--muted);
-  padding: 7px 12px;
+  padding: 5px 10px;
   border-radius: 8px;
   cursor: pointer;
   font-family: var(--font);
@@ -618,7 +642,7 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
   display: flex;
   align-items: center;
   gap: 14px;
-  padding: 10px 16px;
+  padding: 10px calc(16px + env(safe-area-inset-right, 0px)) calc(10px + env(safe-area-inset-bottom, 0px)) calc(16px + env(safe-area-inset-left, 0px));
   background: linear-gradient(0deg, rgba(5, 8, 16, 0.9), rgba(5, 8, 16, 0));
   z-index: 10;
   flex-wrap: wrap;
@@ -670,8 +694,8 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
 
 #toast {
   position: fixed;
-  bottom: 76px;
-  right: 16px;
+  bottom: calc(76px + env(safe-area-inset-bottom, 0px));
+  right: calc(16px + env(safe-area-inset-right, 0px));
   max-width: 320px;
   background: var(--panel);
   border: 1px solid var(--accent);
@@ -694,7 +718,7 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
   align-items: center;
   justify-content: center;
   z-index: 50;
-  padding: 20px;
+  padding: calc(20px + env(safe-area-inset-top, 0px)) calc(20px + env(safe-area-inset-right, 0px)) calc(20px + env(safe-area-inset-bottom, 0px)) calc(20px + env(safe-area-inset-left, 0px));
   overflow-y: auto;
 }
 
@@ -771,25 +795,36 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
 /* --- Responsive --------------------------------------------------------------------------- */
 
 @media (max-width: 820px) {
-  .panel { width: min(320px, calc(100vw - 24px)); top: 110px; max-height: calc(100vh - 220px); }
-  #guide-toggle { top: 110px; }
-  .card { bottom: 120px; }
+  .panel {
+    width: min(320px, calc(100vw - 24px - env(safe-area-inset-left, 0px) - env(safe-area-inset-right, 0px)));
+    top: calc(110px + env(safe-area-inset-top, 0px));
+    max-height: calc(100vh - 220px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
+  }
+  #guide-toggle { top: calc(110px + env(safe-area-inset-top, 0px)); }
+  .card { bottom: calc(120px + env(safe-area-inset-bottom, 0px)); }
   /* Narrow screens: fall back to a bottom sheet for touch reach */
   #quiz-card,
   #ladder-card {
     top: auto;
-    bottom: 120px;
+    bottom: calc(120px + env(safe-area-inset-bottom, 0px));
     left: 50%;
     transform: translateX(-50%);
-    max-height: calc(100vh - 260px);
+    max-height: calc(100vh - 260px - env(safe-area-inset-top, 0px) - env(safe-area-inset-bottom, 0px));
   }
+  /* Prevent WKWebView / iOS Safari auto-zoom on focused text inputs */
+  #guide-search,
+  #quiz-type-row input { font-size: 16px; }
   .help { display: none; }
   .intro-modes { grid-template-columns: 1fr; }
   .brand { font-size: 13px; }
-  #quiz-options, #ladder-options { grid-template-columns: 1fr; }
+  /* Keep the four answer boxes in one horizontal row on phones too,
+     just tighter, so the card stays a short strip. */
+  #quiz-options, #ladder-options { gap: 5px; }
+  .option-btn { font-size: 11px; padding: 6px 3px; }
+  .clue-btn { font-size: 10px; padding: 3px 7px; }
   /* Cards become bottom sheets here, so the guide keeps its left slot. */
   body.in-mode #guide,
-  body.in-mode #guide-toggle { left: 16px; }
+  body.in-mode #guide-toggle { left: calc(16px + env(safe-area-inset-left, 0px)); }
 }
 
 /* --- Reduced motion ---------------------------------------------------------- */
@@ -802,7 +837,7 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
 </style>
 </head>
 <body>
-<script>window.addEventListener("error",function(e){var n=document.getElementById("intro-note");if(n)n.textContent="Something failed to start: "+(e.message||"unknown error")+". Try a recent desktop browser with WebGL enabled.";});</script>
+<script>window.addEventListener("error",function(e){var n=document.getElementById("intro-note");if(n)n.textContent="Something failed to start: "+(e.message||"unknown error")+". Please restart the app or use a recent browser with WebGL enabled.";});</script>
 
 <canvas id="gl"></canvas>
 <div id="labels"></div>
@@ -895,7 +930,7 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
     <input type="range" id="time-scrub" min="-25" max="25" step="0.1" value="0" aria-label="Scrub epoch (years from 2026)">
     <span id="time-readout">2026.0</span>
   </div>
-  <div class="group help">Drag orbit · Scroll zoom · Click object to inspect · <b>Space</b> pause · <b>G</b> guide · <b>Esc</b> release</div>
+  <div class="group help">Drag orbit · Scroll/pinch zoom · Click or tap an object for a question · <b>Space</b> pause · <b>G</b> guide · <b>Esc</b> release</div>
 </div>
 
 <div id="toast" class="hidden" role="status"></div>
@@ -913,7 +948,7 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
     <ul class="howto">
       <li><b>Spotter Quiz</b> — a mystery object appears as a silhouette. Buy clues, beat the clock, build your streak.</li>
       <li><b>Scale Ladder</b> — start at Europa (or the Moon) and zoom out tier by tier, naming what contains what.</li>
-      <li><b>Free Fly</b> — click any object to inspect it; zoom far out to cross into the Deep Sky tier.</li>
+      <li><b>Free Fly</b> — click or tap any object (mouse or touch) to get a question about it; zoom far out to cross into the Deep Sky tier.</li>
     </ul>
     <p class="honesty"><b>Scale honesty:</b> no single linear coordinate system can hold a moon orbit and a galaxy filament, so each tier uses logarithmic / power-law distance compression. Every object is badged <b>catalogue-positioned</b>, <b>reconstructed</b>, or <b>illustrative</b> — check the telemetry panel.</p>
     <p id="intro-note" class="intro-note"></p>
@@ -3611,6 +3646,21 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
     return toTexture(c);
   }
 
+  function pointTexture() {
+    // Soft round star sprite for point clouds. Without a map, THREE.Points
+    // draws hard squares — fine at a distance, blocky up close.
+    var s = 32;
+    var c = makeCanvas(s, s);
+    var ctx = c.getContext('2d');
+    var g = ctx.createRadialGradient(s / 2, s / 2, 0, s / 2, s / 2, s / 2);
+    g.addColorStop(0, 'rgba(255,255,255,1)');
+    g.addColorStop(0.35, 'rgba(255,255,255,0.85)');
+    g.addColorStop(1, 'rgba(255,255,255,0)');
+    ctx.fillStyle = g;
+    ctx.fillRect(0, 0, s, s);
+    return toTexture(c);
+  }
+
   function ringTexture() {
     // Radial stripes for Saturn's rings (RingGeometry UVs are planar).
     var s = 256;
@@ -3640,6 +3690,7 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
     ringMarkerTexture: ringMarkerTexture,
     nebulaTexture: nebulaTexture,
     galaxyTexture: galaxyTexture,
+    pointTexture: pointTexture,
     ringTexture: ringTexture
   };
 
@@ -3666,6 +3717,14 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
   var Tex = window.CosmicTextures;
 
   var _mysteryV = new THREE.Vector3();
+  var _msV = new THREE.Vector3();
+
+  // One shared soft-star sprite for every point cloud (see Tex.pointTexture).
+  var _pointTex = null;
+  function pointTex() { return _pointTex || (_pointTex = Tex.pointTexture()); }
+
+  // How many object labels stay on screen at once (nearest first).
+  var LABEL_CAP = 32;
 
   // Respect prefers-reduced-motion: no pulsing rings or flashing beacon.
   var reducedMotion = !!(window.matchMedia &&
@@ -3704,12 +3763,22 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
     this.objects = {};       // id -> entry
     this.pickables = [];
     this.orbitLines = [];
+    this.regionMeshes = [];  // translucent region shells (fade near camera)
     this.tweens = [];
     this.focusId = null;
     this.prevFocusPos = null;
     this.mysteryId = null;
     this.settings = { labels: true, orbits: true, trueScale: false };
     this.elapsed = 0;
+
+    // Card-aware view shift: while a quiz/ladder card is open the rendered
+    // view is offset so the mystery object lands in the free screen area
+    // instead of hiding behind the card. Applied via camera view offset, so
+    // labels, the reticle and click picking all stay consistent.
+    this.viewShift = { x: 0, y: 0 };
+    this.viewShiftApplied = false;
+    this._appliedX = 0; this._appliedY = 0;
+    this._appliedW = 0; this._appliedH = 0;
 
     this.raycaster = new THREE.Raycaster();
 
@@ -3778,6 +3847,7 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     var mat = new THREE.PointsMaterial({
       size: size, vertexColors: true, sizeAttenuation: true,
+      map: pointTex(), blending: THREE.AdditiveBlending,
       transparent: true, opacity: 0.9, depthWrite: false
     });
     scene.add(new THREE.Points(geo, mat));
@@ -3817,6 +3887,7 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
     geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
     var mat = new THREE.PointsMaterial({
       size: 2.6, vertexColors: true, sizeAttenuation: true,
+      map: pointTex(), blending: THREE.AdditiveBlending,
       transparent: true, opacity: 0.75, depthWrite: false
     });
     this.sceneDeep.add(new THREE.Points(geo, mat));
@@ -3972,6 +4043,7 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
     geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
     var mat = new THREE.PointsMaterial({
       size: v.pointSize || 0.5, color: new THREE.Color(v.color || '#b8a88f'),
+      map: pointTex(), blending: THREE.AdditiveBlending,
       transparent: true, opacity: 0.8, depthWrite: false
     });
     var pts = new THREE.Points(geo, mat);
@@ -3998,8 +4070,9 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
       var geo = new THREE.BufferGeometry();
       geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
       node = new THREE.Points(geo, new THREE.PointsMaterial({
-        size: 1.6, color: new THREE.Color(v.color), transparent: true,
-        opacity: v.opacity * 2.2, depthWrite: false
+        size: 1.6, color: new THREE.Color(v.color),
+        map: pointTex(), blending: THREE.AdditiveBlending,
+        transparent: true, opacity: v.opacity * 2.2, depthWrite: false
       }));
       this.sceneSolar.add(node);
       this.registerObject(o, node, { radius: r, pickable: false, labelOffset: new THREE.Vector3(0, r, 0) });
@@ -4064,7 +4137,9 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
     }));
     solSprite.scale.set(7, 7, 1);
     scene.add(solSprite);
-    this.registerObject(solData, solSprite, { radius: 3.5, isSolMarker: true });
+    this.registerObject(solData, solSprite, {
+      radius: 3.5, isSolMarker: true, minPx: 7, spriteScale: true, baseScale: 7
+    });
 
     DATA.objects.forEach(function (o) {
       if (o.tier === 'solar') return;
@@ -4109,7 +4184,9 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
         geo.setAttribute('position', new THREE.BufferAttribute(pos, 3));
         geo.setAttribute('color', new THREE.BufferAttribute(col, 3));
         node = new THREE.Points(geo, new THREE.PointsMaterial({
-          size: 1.1, vertexColors: true, transparent: true, opacity: 0.95, depthWrite: false
+          size: 1.1, vertexColors: true,
+          map: pointTex(), blending: THREE.AdditiveBlending,
+          transparent: true, opacity: 0.95, depthWrite: false
         }));
         entry.pickable = false;
       } else if (v.kind === 'blackhole') {
@@ -4133,6 +4210,16 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
       if (!node) return;
       node.position.copy(self.deepPosition(o));
       scene.add(node);
+      // Minimum screen-space size: distant deep-sky objects get scaled up
+      // just enough to stay ~9px on screen instead of shrinking to a
+      // sub-pixel speck (textures are 256px soft blobs, so upscaling a
+      // few pixels is visually free). Regions are excluded — they are
+      // already large and get the proximity fade instead.
+      if (v.kind !== 'region') {
+        entry.minPx = 9;
+        if (node.isSprite) { entry.spriteScale = true; entry.baseScale = node.scale.x; }
+        else entry.baseScale = 1;
+      }
       self.registerObject(o, node, entry);
     });
   };
@@ -4147,7 +4234,7 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
         new THREE.SphereGeometry(size, 36, 24),
         new THREE.MeshBasicMaterial({
           color: color, transparent: true, opacity: v.opacity || 0.05,
-          side: THREE.DoubleSide, depthWrite: false
+          side: THREE.FrontSide, depthWrite: false
         })
       );
     } else if (v.shape === 'ellipsoid') {
@@ -4155,7 +4242,7 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
         new THREE.SphereGeometry(size, 36, 24),
         new THREE.MeshBasicMaterial({
           color: color, transparent: true, opacity: v.opacity || 0.06,
-          side: THREE.DoubleSide, depthWrite: false
+          side: THREE.FrontSide, depthWrite: false
         })
       );
       node.scale.set(1.15, 0.62, 0.85);
@@ -4196,12 +4283,62 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
         new THREE.SphereGeometry(spread, 24, 16),
         new THREE.MeshBasicMaterial({
           color: color, transparent: true, opacity: 0.04,
-          side: THREE.DoubleSide, depthWrite: false
+          side: THREE.FrontSide, depthWrite: false
         })
       );
       node.add(halo);
     }
+    // Track every translucent shell in the region so the proximity fade
+    // can dim it as the camera approaches (front faces only: drawing both
+    // sides doubled the muddy veil when regions overlap).
+    if (node) {
+      var self = this;
+      node.traverse(function (obj) {
+        if (obj.isMesh && obj.material) {
+          self.regionMeshes.push({
+            mesh: obj, mat: obj.material,
+            base: obj.material.opacity, r: size
+          });
+        }
+      });
+    }
     return node;
+  };
+
+  /* --- Visibility passes ------------------------------------------------------ */
+
+  // Keep deep-sky objects at least minPx tall on screen regardless of
+  // camera distance. Screen px per world unit at distance d is
+  // h / (2 d tan(fov/2)), so required scale = minPx * d * 2 tan(fov/2) / h.
+  Engine.prototype.updateMinScales = function () {
+    if (this.tier !== 'deep') return;
+    var h = this.canvas.clientHeight || window.innerHeight;
+    if (!h) return;
+    var k = 2 * Math.tan(this.camera.fov * Math.PI / 360) / h;
+    var self = this;
+    Object.keys(this.objects).forEach(function (id) {
+      var e = self.objects[id];
+      if (!e.minPx || e.tierGroup !== 'deep') return;
+      e.node.getWorldPosition(_msV);
+      var need = e.minPx * _msV.distanceTo(self.camera.position) * k;
+      var s = Math.max(e.baseScale || 1, need);
+      if (e.spriteScale) e.node.scale.set(s, s, 1);
+      else e.node.scale.setScalar(s);
+    });
+  };
+
+  // Fade translucent region shells out as the camera approaches or enters
+  // them, so the objects *inside* the region stay clearly visible; from
+  // afar the boundary is still fully drawn.
+  Engine.prototype.updateRegionFade = function () {
+    for (var i = 0; i < this.regionMeshes.length; i++) {
+      var rf = this.regionMeshes[i];
+      rf.mesh.getWorldPosition(_msV);
+      var d = _msV.distanceTo(this.camera.position);
+      var f = Math.min(1, Math.max(0, d / (rf.r * 0.85)));
+      rf.mat.opacity = rf.base * f;
+      rf.mesh.visible = f > 0.03;
+    }
   };
 
   /* --- Camera, tiers, focus ------------------------------------------------- */
@@ -4270,7 +4407,7 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
       this.mysteryId = id;
       // The real object stays fully visible: identification is about the
       // object itself and its surrounding landmarks, not a hidden
-      // silhouette. The beacon / ring / reticle mark which object is
+      // silhouette. The beacon / reticle mark which object is
       // in question.
       // Attach to the TARGET's tier scene, not this.scene: tier switches
       // happen ~360ms later in transitionToTier, and indicators parented
@@ -4281,14 +4418,6 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
       e.mysteryGroup = grp;
       e.node.getWorldPosition(grp.position);
 
-      var s = Math.max((e.radius || 3) * 2.2, 5);
-      var ring = new THREE.Sprite(new THREE.SpriteMaterial({
-        map: Tex.ringMarkerTexture(), transparent: true, depthWrite: false,
-        depthTest: false
-      }));
-      ring.scale.set(s * 1.3, s * 1.3, 1);
-      ring.renderOrder = 998;
-      grp.add(ring);
       // Flashing beacon bulb so the mystery object is unmistakable.
       // depthTest off + high renderOrder: always drawn on top of the
       // silhouette disc and any geometry in front of it.
@@ -4300,17 +4429,14 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
       var bs = Math.max((e.radius || 3) * 1.6, 4);
       beacon.scale.set(bs, bs, 1);
       grp.add(beacon);
-      e.mysteryRing = ring;
       e.mysteryBeacon = beacon;
       e.mysteryBeaconBase = bs;
-      e.mysteryBase = s * 1.3;
       // Suppress the name label while the question is live (no free
       // answers) — but never hide the object itself.
       e.labelMystery = true;
     } else {
       if (e.mysteryGroup && e.mysteryGroup.parent) e.mysteryGroup.parent.remove(e.mysteryGroup);
-      e.mysteryRing = null;
-      e.mysteryBeacon = null; e.mysteryBeaconBase = 0; e.mysteryBase = 0;
+      e.mysteryBeacon = null; e.mysteryBeaconBase = 0;
       e.mysteryGroup = null;
       e.labelMystery = false;
       if (e.labelEl) { e.labelEl.textContent = e.data.name; e.labelEl.classList.remove('mystery'); }
@@ -4345,6 +4471,9 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
     var h = this.canvas.clientHeight || window.innerHeight;
     var v = new THREE.Vector3();
     var self = this;
+    // Two passes: project everything eligible, then keep the nearest
+    // LABEL_CAP so distant labels never pile into an unreadable jumble.
+    var candidates = [];
     Object.keys(this.objects).forEach(function (id) {
       var e = self.objects[id];
       if (!e.labelEl) return;
@@ -4362,12 +4491,21 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
       if (dist > maxD && !always) { el.style.display = 'none'; return; }
       v.project(self.camera);
       if (v.z > 1 || v.z < -1) { el.style.display = 'none'; return; }
-      var x = (v.x * 0.5 + 0.5) * w;
-      var y = (-v.y * 0.5 + 0.5) * h;
-      el.style.display = 'block';
-      el.style.transform = 'translate(-50%,-140%) translate(' + x.toFixed(1) + 'px,' + y.toFixed(1) + 'px)';
-      var fade = dist > maxD * 0.6 ? Math.max(0.25, 1 - (dist - maxD * 0.6) / (maxD * 0.4)) : 1;
-      el.style.opacity = always ? 1 : fade.toFixed(2);
+      candidates.push({
+        el: el, dist: dist, maxD: maxD, always: always,
+        x: (v.x * 0.5 + 0.5) * w, y: (-v.y * 0.5 + 0.5) * h
+      });
+    });
+    candidates.sort(function (a, b) { return a.dist - b.dist; });
+    var shown = 0;
+    candidates.forEach(function (c) {
+      var visible = c.always || shown < LABEL_CAP;
+      if (visible && !c.always) shown++;
+      if (!visible) { c.el.style.display = 'none'; return; }
+      c.el.style.display = 'block';
+      c.el.style.transform = 'translate(-50%,-140%) translate(' + c.x.toFixed(1) + 'px,' + c.y.toFixed(1) + 'px)';
+      var fade = c.dist > c.maxD * 0.6 ? Math.max(0.25, 1 - (c.dist - c.maxD * 0.6) / (c.maxD * 0.4)) : 1;
+      c.el.style.opacity = c.always ? 1 : fade.toFixed(2);
     });
 
     // Screen-space targeting reticle locked onto the mystery object
@@ -4391,6 +4529,60 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
     }
   };
 
+  /* --- Card-aware view shift ------------------------------------------------- */
+
+  Engine.prototype.updateCardViewShift = function (dt) {
+    var w = this.canvas.clientWidth || window.innerWidth;
+    var h = this.canvas.clientHeight || window.innerHeight;
+    var quiz = document.getElementById('quiz-card');
+    var ladder = document.getElementById('ladder-card');
+    var el = null;
+    if (quiz && !quiz.classList.contains('hidden')) el = quiz;
+    else if (ladder && !ladder.classList.contains('hidden')) el = ladder;
+
+    var tx = 0, ty = 0;
+    if (el) {
+      var r = el.getBoundingClientRect();
+      // Robust placement detection (no fragile top/width thresholds):
+      // anchored-left column vs. bottom-anchored sheet.
+      var anchoredLeft = r.left < w * 0.15 && r.width <= w * 0.62;
+      var bottomSheet = !anchoredLeft && r.bottom > h * 0.55;
+      if (anchoredLeft) {
+        // Left column (wide screens): put the object in the free area right of it.
+        var freeCX = (Math.max(r.right, w * 0.25) + w) / 2;
+        tx = Math.max(0, Math.min(0.3 * w, freeCX - w / 2));
+      } else if (bottomSheet) {
+        // Bottom sheet (narrow screens): put the object in the free band above.
+        var topInset = 64; // top bar height
+        var freeCY = (topInset + Math.max(r.top, topInset + 60)) / 2;
+        ty = Math.max(-0.3 * h, Math.min(0, freeCY - h / 2));
+      }
+    }
+
+    var k = Math.min(1, dt * 5); // smooth glide (~0.6s to settle)
+    this.viewShift.x += (tx - this.viewShift.x) * k;
+    this.viewShift.y += (ty - this.viewShift.y) * k;
+    if (Math.abs(tx - this.viewShift.x) < 0.25) this.viewShift.x = tx;
+    if (Math.abs(ty - this.viewShift.y) < 0.25) this.viewShift.y = ty;
+
+    var sx = this.viewShift.x, sy = this.viewShift.y;
+    if (Math.abs(sx) > 0.25 || Math.abs(sy) > 0.25) {
+      // Render a window offset by (-sx, -sy): content moves (+sx, +sy) px,
+      // i.e. the object glides into the free area beside/above the card.
+      if (!this.viewShiftApplied || w !== this._appliedW || h !== this._appliedH ||
+          Math.abs(sx - this._appliedX) > 0.1 || Math.abs(sy - this._appliedY) > 0.1) {
+        this.camera.setViewOffset(w, h, -sx, -sy, w, h);
+        this._appliedX = sx; this._appliedY = sy;
+        this._appliedW = w; this._appliedH = h;
+        this.viewShiftApplied = true;
+      }
+    } else if (this.viewShiftApplied) {
+      this.camera.clearViewOffset();
+      this.viewShiftApplied = false;
+      this._appliedX = 0; this._appliedY = 0;
+    }
+  };
+
   /* --- Main update -------------------------------------------------------------- */
 
   Engine.prototype.resize = function () {
@@ -4403,8 +4595,11 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
 
   Engine.prototype.update = function (dt) {
     this.elapsed += dt;
+    this.updateCardViewShift(dt);
     if (!this.paused) this.simYears += dt * this.timeScale;
     this.updateSolarPositions();
+    this.updateMinScales();
+    this.updateRegionFade();
 
     // Camera tweens
     for (var i = this.tweens.length - 1; i >= 0; i--) {
@@ -4432,16 +4627,12 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
       }
     }
 
-    // Mystery ring pulse + flashing beacon bulb
+    // Flashing beacon bulb on the mystery object
     if (this.mysteryId) {
       var me = this.objects[this.mysteryId];
       if (me && me.mysteryGroup) {
         // Follow the object as it orbits
         me.mysteryGroup.position.copy(me.node.getWorldPosition(_mysteryV));
-      }
-      if (me && me.mysteryRing) {
-        var s = me.mysteryBase * (1 + (reducedMotion ? 0 : 0.12 * Math.sin(this.elapsed * 5)));
-        me.mysteryRing.scale.set(s, s, 1);
       }
       if (me && me.mysteryBeacon) {
         // Sharp on/off flash: mostly dark, brief bright strobe.
@@ -4524,7 +4715,7 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
     );
   } catch (err) {
     document.getElementById('intro-note').textContent =
-      'WebGL is unavailable in this browser, so the atlas cannot render. Try a recent Chrome, Firefox, Edge, or Safari.';
+      'Graphics acceleration (WebGL) is unavailable on this device, so the atlas cannot render. Please restart the app or update your device software.';
     throw err;
   }
 
@@ -4646,6 +4837,9 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
     });
     els.quizCard.classList.toggle('hidden', m !== 'quiz');
     els.ladderCard.classList.toggle('hidden', m !== 'ladder');
+    // A live question must never sit next to the panel that names the
+    // answer; telemetry reopens automatically when the quiz is answered.
+    if (m !== 'free') els.telemetry.classList.add('hidden');
     // Always tear down the other mode's state: an abandoned quiz must not
     // keep its 45s timer running in the background (phantom timeout).
     if (m !== 'quiz') cleanupQuiz();
@@ -5031,7 +5225,7 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
 
   /* --- Selection by clicking ------------------------------------------------------------------------ */
 
-  // Pointer events (not mouse events) so tap-to-inspect works on touch
+  // Pointer events (not mouse events) so tap-to-select works on touch
   // screens too. The 5px threshold still distinguishes taps from drags.
   var downPos = null;
   engine.canvas.addEventListener('pointerdown', function (ev) { downPos = [ev.clientX, ev.clientY]; });
@@ -5043,9 +5237,12 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
     if (mode !== 'free') return;
     var id = engine.pick(ev.clientX, ev.clientY);
     if (id) {
-      engine.flyTo(id);
-      showInfo(id);
       sfx('click');
+      // Selecting an object generates a spotter question about it: the
+      // camera flies to the target and a quiz starts on that exact
+      // object. Telemetry (which would spoil the name) stays closed
+      // until the question is answered — showInfo() reopens it then.
+      setMode('quiz', id);
     }
   });
 

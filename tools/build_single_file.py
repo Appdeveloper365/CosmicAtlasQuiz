@@ -43,7 +43,7 @@ handler = (
     '<script>window.addEventListener("error",function(e){'
     'var n=document.getElementById("intro-note");'
     'if(n)n.textContent="Something failed to start: "+(e.message||"unknown error")'
-    '+". Try a recent desktop browser with WebGL enabled.";});</script>'
+    '+". Please restart the app or use a recent browser with WebGL enabled.";});</script>'
 )
 html = html.replace('<body>', '<body>\n' + handler, 1)
 
