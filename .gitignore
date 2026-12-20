@@ -1,0 +1,7 @@
+# macOS cruft
+._*
+.DS_Store
+Library/
+
+# dev artifacts (keep if you want the screenshots versioned; delete this line otherwise)
+# screenshot-*.jpg

@@ -1,0 +1,137 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="dark">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'%3E%3Crect width='32' height='32' rx='7' fill='%23050810'/%3E%3Ctext x='16' y='23' font-size='19' text-anchor='middle' fill='%236ee7ff'%3E%E2%9C%A6%3C/text%3E%3C/svg%3E">
+<title>Cosmic Atlas ID — 3D Space Identification Game</title>
+<link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<canvas id="gl"></canvas>
+<div id="labels"></div>
+<div id="reticle" aria-hidden="true"></div>
+<div id="fade"></div>
+
+<!-- Top bar -->
+<header id="topbar">
+  <div class="brand"><span class="brand-mark">✦</span> COSMIC ATLAS <em>ID</em></div>
+  <nav class="modes" aria-label="Game modes">
+    <button class="mode-btn active" data-mode="free">Free Fly</button>
+    <button class="mode-btn" data-mode="quiz">Spotter Quiz</button>
+    <button class="mode-btn" data-mode="ladder">Scale Ladder</button>
+  </nav>
+  <div class="hud-stats" aria-label="Score">
+    <div class="stat"><label>SCORE</label><span id="stat-score">0</span></div>
+    <div class="stat"><label>STREAK</label><span id="stat-streak">0</span></div>
+    <div class="stat"><label>BEST</label><span id="stat-best">0</span></div>
+  </div>
+</header>
+
+<!-- Field Guide -->
+<button id="guide-toggle" aria-label="Toggle field guide">📖 Field Guide</button>
+<aside id="guide" class="panel hidden" aria-label="Field guide">
+  <div class="panel-head"><h2>Field Guide</h2><button id="guide-close" aria-label="Close field guide">×</button></div>
+  <input id="guide-search" type="search" placeholder="Search objects, aliases, classes…" aria-label="Search field guide">
+  <div id="guide-chips" role="group" aria-label="Filter by tier"></div>
+  <div id="guide-list"></div>
+</aside>
+
+<!-- Telemetry / info -->
+<aside id="telemetry" class="panel hidden" aria-label="Object details">
+  <div class="panel-head"><h2 id="tel-name">—</h2><button id="tel-close" aria-label="Close details">×</button></div>
+  <div id="tel-body"></div>
+</aside>
+
+<!-- Spotter Quiz card -->
+<section id="quiz-card" class="card hidden" aria-label="Spotter quiz">
+  <div class="card-head">
+    <span id="quiz-kicker">SPOTTER QUIZ</span>
+    <span class="timer-wrap"><span id="quiz-timer-bar"></span></span>
+    <span id="quiz-timer">45</span>
+  </div>
+  <p id="quiz-free-clue"></p>
+  <div id="quiz-clues"></div>
+  <div id="quiz-options"></div>
+  <div id="quiz-type-row" class="hidden">
+    <input id="quiz-type-input" type="text" placeholder="Type the name…" aria-label="Type the object name">
+    <button id="quiz-type-go">Check</button>
+  </div>
+  <div id="quiz-feedback" class="feedback hidden" aria-live="polite"></div>
+  <div class="card-actions">
+    <button id="quiz-next" class="primary hidden">Next object →</button>
+    <button id="quiz-quit">End quiz</button>
+    <label class="switch"><input type="checkbox" id="quiz-type-toggle"><span>Type answers</span></label>
+  </div>
+</section>
+
+<!-- Scale Ladder card -->
+<section id="ladder-card" class="card hidden" aria-label="Scale ladder">
+  <div class="card-head"><span>SCALE LADDER</span><span id="ladder-progress"></span></div>
+  <div id="ladder-picker"></div>
+  <p id="ladder-question" class="hidden"></p>
+  <div id="ladder-options" class="hidden"></div>
+  <div id="ladder-feedback" class="feedback hidden" aria-live="polite"></div>
+  <div class="card-actions"><button id="ladder-quit">End ladder</button></div>
+</section>
+
+<!-- Bottom control bar -->
+<div id="bottombar">
+  <div class="group">
+    <button id="btn-tier-solar" title="Jump to the Solar System tier">☀ Solar System</button>
+    <button id="btn-tier-deep" title="Jump to the Deep Sky tier">✦ Deep Sky</button>
+    <span id="tier-badge">TIER: SOLAR SYSTEM</span>
+  </div>
+  <div class="group toggles">
+    <label><input type="checkbox" id="tgl-labels" checked> Labels</label>
+    <label><input type="checkbox" id="tgl-orbits" checked> Orbits</label>
+    <label><input type="checkbox" id="tgl-scale"> True scale</label>
+    <label><input type="checkbox" id="tgl-sound" checked> Sound</label>
+  </div>
+  <div class="group time">
+    <button id="btn-pause" title="Pause / resume time (Space)">⏸</button>
+    <select id="time-speed" aria-label="Time speed">
+      <option value="0.01">0.1×</option>
+      <option value="0.05" selected>1×</option>
+      <option value="0.5">10×</option>
+      <option value="5">100×</option>
+    </select>
+    <input type="range" id="time-scrub" min="-25" max="25" step="0.1" value="0" aria-label="Scrub epoch (years from 2026)">
+    <span id="time-readout">2026.0</span>
+  </div>
+  <div class="group help">Drag orbit · Scroll zoom · Click object to inspect · <b>Space</b> pause · <b>G</b> guide · <b>Esc</b> release</div>
+</div>
+
+<div id="toast" class="hidden" role="status"></div>
+
+<!-- Intro overlay -->
+<div id="intro">
+  <div class="intro-card">
+    <h1><span class="brand-mark">✦</span> COSMIC ATLAS ID</h1>
+    <p class="tagline">A 3D identification game from the Solar System to the edge of the observable universe.</p>
+    <div class="intro-modes">
+      <button data-start="quiz">🎯 Spotter Quiz<small>Identify mystery objects from progressive clues</small></button>
+      <button data-start="ladder">🪜 Scale Ladder<small>Zoom out through the cosmos, naming each containing structure</small></button>
+      <button data-start="free">🧭 Free Fly<small>Explore the atlas &amp; study the Field Guide</small></button>
+    </div>
+    <ul class="howto">
+      <li><b>Spotter Quiz</b> — a mystery object appears as a silhouette. Buy clues, beat the clock, build your streak.</li>
+      <li><b>Scale Ladder</b> — start at Europa (or the Moon) and zoom out tier by tier, naming what contains what.</li>
+      <li><b>Free Fly</b> — click any object to inspect it; zoom far out to cross into the Deep Sky tier.</li>
+    </ul>
+    <p class="honesty"><b>Scale honesty:</b> no single linear coordinate system can hold a moon orbit and a galaxy filament, so each tier uses logarithmic / power-law distance compression. Every object is badged <b>catalogue-positioned</b>, <b>reconstructed</b>, or <b>illustrative</b> — check the telemetry panel.</p>
+    <p id="intro-note" class="intro-note"></p>
+  </div>
+</div>
+
+<script src="vendor/three.min.js"></script>
+<script src="vendor/OrbitControls.js"></script>
+<script src="js/core.js"></script>
+<script src="js/data.js"></script>
+<script src="js/textures.js"></script>
+<script src="js/engine.js"></script>
+<script src="js/game.js"></script>
+</body>
+</html>
