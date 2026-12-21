@@ -88,6 +88,7 @@ cosmic-atlas-id/
 ├── js/
 │   ├── core.js           pure math + quiz logic (browser + Node, unit-tested)
 │   ├── data.js           unified object schema + catalogue + ladders
+│   ├── textures_real.js  real NASA-derived maps (inline base64, CC BY 4.0)
 │   ├── textures.js       procedural canvas textures (no external assets)
 │   ├── engine.js         Three.js tiers, Kepler solar system, deep-sky atlas
 │   └── game.js           modes, quiz/ladder controllers, guide, persistence
@@ -129,6 +130,14 @@ NED redshifts) — suitable for identification gameplay, **not** navigation.
 Positions of deep-sky objects are real (RA/Dec/distance); the *display*
 distances are log-compressed, and nebula/galaxy imagery is procedurally
 generated in the style of composite survey images.
+
+**Real planetary texture maps** (Sun, Mercury, Venus, Earth, Mars, Jupiter,
+Saturn, Uranus, Neptune, Moon) are derived from the
+[Solar System Scope texture set](https://www.solarsystemscope.com/textures/),
+which is based on NASA public-domain imagery and licensed
+[CC BY 4.0](https://creativecommons.org/licenses/by/4.0/) — bundled inline
+in `js/textures_real.js` at 1024×512. All other bodies use procedural
+canvas textures.
 
 ## Porting to Unity/Godot
 

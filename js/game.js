@@ -208,21 +208,42 @@
   function startQuiz(forcedId) {
     cleanupQuiz();
     var target = pickQuizTarget(forcedId);
+
+    // Generate a dynamic question (identify, distance, period, class, parent, tier, comparison, ordinal)
+    var qData = Core.generateQuestion(target, DATA.objects, byId, DATA.tiers);
+    if (!qData) {
+      // Fallback to classic identify
+      qData = {
+        type: 'identify', question: 'Which object is this?',
+        correct: target.name, correctId: target.id,
+        distractors: Core.pickDistractors(target, DATA.objects, 3).map(function (o) { return o.name; }),
+        distractorIds: null, clues: target.clues || [], difficulty: target.difficulty || 1
+      };
+    }
+
     quiz = {
-      target: target, answered: false, hintsUsed: [],
+      target: target, qData: qData, answered: false, hintsUsed: [],
       deadline: performance.now() + QUIZ_TIME * 1000,
       revealedClues: 0
     };
 
-    // Free clue: class + tier + parent (always visible)
-    var parentName = target.parentId && byId[target.parentId] ? byId[target.parentId].name : null;
-    els.quizFreeClue.textContent =
-      target.objectClass + '  ·  ' + DATA.tiers[target.tier] +
-      (parentName ? '  ·  inside ' + parentName : '');
+    // Show the question prompt
+    els.quizKicker.textContent = 'SPOTTER QUIZ · ' + (save.answered + 1) + ' asked';
+
+    // Free clue: for identify type show class/tier/parent; for others show a contextual hint
+    if (qData.type === 'identify') {
+      var parentName = target.parentId && byId[target.parentId] ? byId[target.parentId].name : null;
+      els.quizFreeClue.textContent =
+        target.objectClass + '  ·  ' + DATA.tiers[target.tier] +
+        (parentName ? '  ·  inside ' + parentName : '');
+    } else {
+      els.quizFreeClue.textContent = qData.question;
+    }
 
     // Paid clue buttons
     els.quizClues.innerHTML = '';
-    target.clues.forEach(function (clue, i) {
+    var clues = qData.clues || [];
+    clues.forEach(function (clue, i) {
       var btn = document.createElement('button');
       btn.className = 'clue-btn';
       btn.textContent = 'Reveal clue ' + (i + 1) + '  ·  ' + clueCost(i) + ' pts';
@@ -236,16 +257,18 @@
     els.quizFeedback.classList.add('hidden');
     els.quizNext.classList.add('hidden');
     els.quizTypeInput.disabled = false;
-    els.quizKicker.textContent = 'SPOTTER QUIZ · ' + (save.answered + 1) + ' asked';
 
-    // Camera + mystery silhouette
+    // Camera + mystery silhouette (only for identify type)
     goToObject(target.id);
-    engine.setMystery(target.id, true);
+    if (qData.type === 'identify') {
+      engine.setMystery(target.id, true);
+    }
     sfx('reveal');
   }
 
   function renderQuizOptions() {
-    var typeMode = save.settings.typeMode;
+    var qData = quiz.qData;
+    var typeMode = save.settings.typeMode && qData.type === 'identify';
     els.quizTypeRow.classList.toggle('hidden', !typeMode);
     els.quizOptions.classList.toggle('hidden', typeMode);
     if (typeMode) {
@@ -253,14 +276,20 @@
       setTimeout(function () { els.quizTypeInput.focus(); }, 300);
       return;
     }
-    var distractors = Core.pickDistractors(quiz.target, DATA.objects, 3);
-    var options = Core.shuffle([quiz.target].concat(distractors));
+
+    // Build options array: correct + 3 distractors, shuffled
+    var options = [{ label: qData.correct, isCorrect: true, id: qData.correctId }];
+    qData.distractors.forEach(function (d, i) {
+      options.push({ label: d, isCorrect: false, id: qData.distractorIds ? qData.distractorIds[i] : null });
+    });
+    options = Core.shuffle(options);
+
     els.quizOptions.innerHTML = '';
     options.forEach(function (opt, i) {
       var btn = document.createElement('button');
       btn.className = 'option-btn';
-      btn.innerHTML = '<span class="opt-key">' + (i + 1) + '</span>' + opt.name;
-      btn.addEventListener('click', function () { answerQuiz(opt.id, false); });
+      btn.innerHTML = '<span class="opt-key">' + (i + 1) + '</span>' + opt.label;
+      btn.addEventListener('click', function () { answerQuiz(opt, false); });
       els.quizOptions.appendChild(btn);
     });
   }
@@ -271,20 +300,24 @@
     quiz.hintsUsed.push(clueCost(i));
     var line = document.createElement('p');
     line.className = 'clue-line';
-    line.textContent = 'Clue ' + (i + 1) + ': ' + quiz.target.clues[i];
+    line.textContent = 'Clue ' + (i + 1) + ': ' + quiz.qData.clues[i];
     els.quizClues.appendChild(line);
     btn.disabled = true;
     btn.textContent = 'Clue ' + (i + 1) + ' revealed (−' + clueCost(i) + ' pts)';
     sfx('click');
   }
 
-  function answerQuiz(choiceId, viaType) {
+  function answerQuiz(opt, viaType) {
     if (!quiz || quiz.answered) return;
     quiz.answered = true;
     var target = quiz.target;
-    var correct = viaType
-      ? Core.matchesAnswer(els.quizTypeInput.value, target)
-      : choiceId === target.id;
+    var qData = quiz.qData;
+    var correct;
+    if (viaType) {
+      correct = Core.matchesAnswer(els.quizTypeInput.value, target);
+    } else {
+      correct = opt && opt.isCorrect;
+    }
 
     engine.setMystery(target.id, false);
     save.answered++;
@@ -295,7 +328,7 @@
     if (correct) {
       var timeLeft = Math.max(0, (quiz.deadline - performance.now()) / 1000);
       var sc = Core.scoreAnswer({
-        difficulty: target.difficulty, timeLeft: timeLeft, timeLimit: QUIZ_TIME,
+        difficulty: qData.difficulty || target.difficulty, timeLeft: timeLeft, timeLimit: QUIZ_TIME,
         hintsUsed: quiz.hintsUsed, streak: save.streak
       });
       save.score += sc.total;
@@ -304,7 +337,7 @@
       save.correct++;
       save.mastery[target.id] = (save.mastery[target.id] || 0) + 1;
       fb.className = 'feedback good';
-      fb.innerHTML = '<strong>✓ Correct — ' + target.name + '!</strong> +' + sc.total + ' pts' +
+      fb.innerHTML = '<strong>✓ Correct!</strong> +' + sc.total + ' pts' +
         ' <span class="fb-sub">(base ' + sc.base + ' + time ' + sc.timeBonus +
         (sc.hintCost ? ' − hints ' + sc.hintCost : '') + ' × streak ' + sc.streakMult.toFixed(1) + ')</span>' +
         '<span class="fb-lore">' + target.lore + '</span>';
@@ -312,8 +345,8 @@
     } else {
       save.streak = 0;
       fb.className = 'feedback bad';
-      fb.innerHTML = '<strong>✗ ' + (viaType ? 'Not quite.' : 'That was ' + (byId[choiceId] ? byId[choiceId].name : 'wrong') + '.') +
-        '</strong> The answer is <strong>' + target.name + '</strong>.' +
+      fb.innerHTML = '<strong>✗ ' + (viaType ? 'Not quite.' : 'Wrong.') +
+        '</strong> The answer is <strong>' + qData.correct + '</strong>.' +
         '<span class="fb-lore">' + target.lore + '</span>';
       sfx('wrong');
     }
@@ -337,7 +370,7 @@
     var fb = els.quizFeedback;
     fb.classList.remove('hidden');
     fb.className = 'feedback bad';
-    fb.innerHTML = '<strong>⏱ Time\u2019s up!</strong> The answer is <strong>' + quiz.target.name + '</strong>.' +
+    fb.innerHTML = '<strong>⏱ Time\u2019s up!</strong> The answer is <strong>' + quiz.qData.correct + '</strong>.' +
       '<span class="fb-lore">' + quiz.target.lore + '</span>';
     els.quizOptions.querySelectorAll('button').forEach(function (b) { b.disabled = true; });
     els.quizTypeInput.disabled = true;

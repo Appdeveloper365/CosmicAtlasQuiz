@@ -47,6 +47,19 @@
     return t;
   }
 
+  // Real planetary maps (js/textures_real.js) take precedence over the
+  // procedural painter. Data URIs decode locally — no network, fully offline.
+  function realPlanetTexture(key) {
+    var real = root.COSMIC_REAL_TEXTURES;
+    if (!real || !real[key] || typeof THREE === 'undefined') return null;
+    var img = new Image();
+    var t = new THREE.Texture(img);
+    img.onload = function () { t.needsUpdate = true; };
+    img.src = real[key];
+    t.wrapS = THREE.RepeatWrapping;
+    return t;
+  }
+
   /* --- Planets ---------------------------------------------------------- */
 
   var PLANET_PAINT = {
@@ -71,10 +84,36 @@
     titan:    { base: '#e8a83a', bands: ['#d8982a', '#f0bc4a'], blotch: ['#d8982a'], blotches: 30, seed: 71 },
     enceladus: { base: '#f0f0f0', bands: [], blotch: ['#d8d8d8', '#ffffff'], blotches: 40, seed: 73 },
     triton:   { base: '#e0b8a0', bands: [], blotch: ['#c89880', '#f0d0b8'], blotches: 60, seed: 79 },
-    charon:   { base: '#a89888', bands: [], blotch: ['#8a7a6a', '#c0b0a0', '#7a4a3a'], blotches: 70, seed: 83 }
+    charon:   { base: '#a89888', bands: [], blotch: ['#8a7a6a', '#c0b0a0', '#7a4a3a'], blotches: 70, seed: 83 },
+    callisto: { base: '#6a6258', bands: [], blotch: ['#4a443c', '#8a8278', '#3a352e'], blotches: 150, seed: 89 },
+    phobos:   { base: '#7a7268', bands: [], blotch: ['#5a5248', '#9a9288'], blotches: 90, seed: 97 },
+    deimos:   { base: '#8a8278', bands: [], blotch: ['#6a6258', '#a8a098'], blotches: 70, seed: 101 },
+    mimas:    { base: '#c8c4bc', bands: [], blotch: ['#a8a49c', '#e0dcd4', '#5a564e'], blotches: 130, seed: 103, spot: { x: 0.42, y: 0.45, r: 0.16, color: '#6a665e' } },
+    tethys:   { base: '#d8dce0', bands: [], blotch: ['#b8bcc0', '#f0f4f8'], blotches: 60, seed: 107 },
+    dione:    { base: '#ccd0d4', bands: [], blotch: ['#acb0b4', '#e8ecf0'], blotches: 70, seed: 109 },
+    rhea:     { base: '#c4c8cc', bands: [], blotch: ['#a4a8ac', '#e0e4e8'], blotches: 90, seed: 113 },
+    iapetus:  { base: '#b0a898', bands: [], blotch: ['#8a8272', '#d8d0c0', '#3a352c'], blotches: 80, seed: 127 },
+    phoebe:   { base: '#5a5248', bands: [], blotch: ['#4a4238', '#6a6258'], blotches: 60, seed: 131 },
+    ariel:    { base: '#c8c4bc', bands: [], blotch: ['#a8a49c', '#e0dcd4', '#8a6a5a'], blotches: 70, seed: 137 },
+    umbriel:  { base: '#4a463e', bands: [], blotch: ['#3a362e', '#5a564e', '#8a4a3a'], blotches: 60, seed: 139 },
+    titania:  { base: '#b8b0a4', bands: [], blotch: ['#98908a', '#d0c8bc', '#7a5a4a'], blotches: 80, seed: 149 },
+    oberon:   { base: '#9a9288', bands: [], blotch: ['#7a7268', '#b8b0a4'], blotches: 100, seed: 151 },
+    miranda:  { base: '#b0aca4', bands: ['#9a968e', '#c8c4bc'], blotch: ['#8a867e', '#d0ccc4'], blotches: 70, seed: 157 },
+    nereid:   { base: '#a89888', bands: [], blotch: ['#8a7a6a', '#c8b8a8'], blotches: 50, seed: 163 },
+    vesta:    { base: '#9a948a', bands: [], blotch: ['#7a746a', '#c0bab0', '#5a544a'], blotches: 110, seed: 167, spot: { x: 0.5, y: 0.85, r: 0.1, color: '#e8e4dc' } },
+    pallas:   { base: '#7a766e', bands: [], blotch: ['#5a564e', '#9a968e'], blotches: 90, seed: 173 },
+    hygiea:   { base: '#5a5852', bands: [], blotch: ['#4a4842', '#6a6862'], blotches: 70, seed: 179 },
+    bennu:    { base: '#3a3630', bands: [], blotch: ['#2a2620', '#4a463e'], blotches: 80, seed: 181 },
+    ryugu:    { base: '#42403a', bands: [], blotch: ['#32302a', '#52504a'], blotches: 80, seed: 191 },
+    psyche:   { base: '#8a8a92', bands: [], blotch: ['#6a6a72', '#aaabb4', '#4a4a52'], blotches: 60, seed: 193 },
+    eros:     { base: '#8a7a68', bands: [], blotch: ['#6a5a48', '#aa9a88'], blotches: 90, seed: 197 }
   };
 
   function planetTexture(key) {
+    // Prefer a real NASA-derived map when one exists for this body.
+    var real = realPlanetTexture(key);
+    if (real) return real;
+
     var p = PLANET_PAINT[key] || PLANET_PAINT.moon;
     var w = 256, h = 128;
     var c = makeCanvas(w, h);

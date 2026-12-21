@@ -25,6 +25,7 @@ SCRIPTS = [
     'vendor/OrbitControls.js',
     'js/core.js',
     'js/data.js',
+    'js/textures_real.js',
     'js/textures.js',
     'js/engine.js',
     'js/game.js',
