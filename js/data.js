@@ -983,7 +983,7 @@
               'Its radius is ~46.5 billion light-years due to cosmic expansion.'],
       lore: 'Beyond the CMB horizon, space may continue \u2014 but its light has never reached us.' },
 
-    /* Structural parents (not directly rendered; used for hierarchy + ladder) */
+    /* Structural parents (not directly rendered; used for hierarchy) */
     { id: 'milky-way', name: 'Milky Way', aliases: [], tier: 'milkyway',
       objectClass: 'Spiral galaxy', parentId: 'local-group',
       coords: { ra: 17.761, dec: -29.01, distPc: 8178 },
@@ -1343,52 +1343,6 @@
       lore: 'K2-18b is the most promising place yet to hunt for biosignatures in an atmosphere.' }
   ];
 
-  /* ================= SCALE LADDERS =================
-     Each step: fly to `focus` in `tier`, then answer `question`.
-     correct + 3 distractors are shuffled into options. */
-
-  var LADDERS = [
-    { id: 'europa-ladder', title: 'From Europa to the Observable Universe', start: 'europa',
-      steps: [
-        { tier: 'solar', focus: 'jupiter', distance: 26, question: 'Europa orbits which planet?', correct: 'Jupiter', distractors: ['Saturn', 'Mars', 'Neptune'] },
-        { tier: 'solar', focus: 'sun', distance: 130, question: 'Jupiter belongs to which system?', correct: 'The Solar System', distractors: ['The Local Bubble', 'The Milky Way', 'The Local Group'] },
-        { tier: 'deep', focus: 'local-bubble', distance: 230, question: 'The Solar System sits inside which cavity of hot gas?', correct: 'The Local Bubble', distractors: ['The Orion Arm', 'The Virgo Cluster', 'The Gould Belt'] },
-        { tier: 'deep', focus: 'galactic-center', distance: 280, question: 'The Local Bubble is part of which galaxy?', correct: 'The Milky Way', distractors: ['Andromeda', 'The Large Magellanic Cloud', 'Triangulum'] },
-        { tier: 'deep', focus: 'andromeda-galaxy', distance: 330, question: 'The Milky Way belongs to which group of galaxies?', correct: 'The Local Group', distractors: ['The Virgo Cluster', 'The Fornax Cluster', 'The Coma Cluster'] },
-        { tier: 'deep', focus: 'laniakea', distance: 430, question: 'The Local Group is part of which supercluster?', correct: 'Laniakea', distractors: ['The Coma Supercluster', 'The Hercules Supercluster', 'The Shapley Supercluster'] },
-        { tier: 'deep', focus: 'sloan-great-wall', distance: 500, question: 'Laniakea is one node in which vast pattern?', correct: 'The Cosmic Web', distractors: ['The Local Group', 'The Virgo Cluster', 'The CMB Horizon'] },
-        { tier: 'deep', focus: 'cmb-horizon', distance: 760, question: 'The Cosmic Web fills which ultimate boundary?', correct: 'The Observable Universe', distractors: ['The Milky Way', 'The Local Group', 'The Andromeda Galaxy'] }
-      ] },
-    { id: 'moon-ladder', title: 'From the Moon to the Cosmic Web', start: 'moon',
-      steps: [
-        { tier: 'solar', focus: 'earth', distance: 14, question: 'The Moon orbits which planet?', correct: 'Earth', distractors: ['Mars', 'Venus', 'Mercury'] },
-        { tier: 'solar', focus: 'sun', distance: 130, question: 'Earth belongs to which system?', correct: 'The Solar System', distractors: ['The Local Bubble', 'The Milky Way', 'The Local Group'] },
-        { tier: 'deep', focus: 'local-bubble', distance: 230, question: 'The Solar System sits inside which cavity of hot gas?', correct: 'The Local Bubble', distractors: ['The Orion Arm', 'The Virgo Cluster', 'The Gould Belt'] },
-        { tier: 'deep', focus: 'galactic-center', distance: 280, question: 'The Local Bubble is part of which galaxy?', correct: 'The Milky Way', distractors: ['Andromeda', 'The Large Magellanic Cloud', 'Triangulum'] },
-        { tier: 'deep', focus: 'andromeda-galaxy', distance: 330, question: 'The Milky Way belongs to which group of galaxies?', correct: 'The Local Group', distractors: ['The Virgo Cluster', 'The Fornax Cluster', 'The Coma Cluster'] },
-        { tier: 'deep', focus: 'laniakea', distance: 430, question: 'The Local Group is part of which supercluster?', correct: 'Laniakea', distractors: ['The Coma Supercluster', 'The Hercules Supercluster', 'The Shapley Supercluster'] },
-        { tier: 'deep', focus: 'sloan-great-wall', distance: 500, question: 'Laniakea is one node in which vast pattern?', correct: 'The Cosmic Web', distractors: ['The Local Group', 'The Virgo Cluster', 'The CMB Horizon'] },
-        { tier: 'deep', focus: 'cmb-horizon', distance: 760, question: 'The Cosmic Web fills which ultimate boundary?', correct: 'The Observable Universe', distractors: ['The Milky Way', 'The Local Group', 'The Andromeda Galaxy'] }
-      ] },
-    { id: 'proxima-ladder', title: 'From Proxima to the Horizon', start: 'proxima-centauri',
-      steps: [
-        { tier: 'deep', focus: 'local-bubble', distance: 230, question: 'Proxima Centauri sits inside which cavity of hot gas?', correct: 'The Local Bubble', distractors: ['The Orion Arm', 'The Virgo Cluster', 'The Gould Belt'] },
-        { tier: 'deep', focus: 'galactic-center', distance: 280, question: 'The Local Bubble is part of which galaxy?', correct: 'The Milky Way', distractors: ['Andromeda', 'The Large Magellanic Cloud', 'Triangulum'] },
-        { tier: 'deep', focus: 'andromeda-galaxy', distance: 330, question: 'The Milky Way belongs to which group of galaxies?', correct: 'The Local Group', distractors: ['The Virgo Cluster', 'The Fornax Cluster', 'The Coma Cluster'] },
-        { tier: 'deep', focus: 'laniakea', distance: 430, question: 'The Local Group is part of which supercluster?', correct: 'Laniakea', distractors: ['The Coma Supercluster', 'The Hercules Supercluster', 'The Shapley Supercluster'] },
-        { tier: 'deep', focus: 'sloan-great-wall', distance: 500, question: 'Laniakea is one node in which vast pattern?', correct: 'The Cosmic Web', distractors: ['The Local Group', 'The Virgo Cluster', 'The CMB Horizon'] },
-        { tier: 'deep', focus: 'cmb-horizon', distance: 760, question: 'The Cosmic Web fills which ultimate boundary?', correct: 'The Observable Universe', distractors: ['The Milky Way', 'The Local Group', 'The Andromeda Galaxy'] }
-      ] },
-    { id: 'orion-ladder', title: 'From the Orion Nebula to the Horizon', start: 'orion-nebula',
-      steps: [
-        { tier: 'deep', focus: 'galactic-center', distance: 280, question: 'The Orion Nebula is part of which galaxy?', correct: 'The Milky Way', distractors: ['Andromeda', 'The Large Magellanic Cloud', 'Triangulum'] },
-        { tier: 'deep', focus: 'andromeda-galaxy', distance: 330, question: 'The Milky Way belongs to which group of galaxies?', correct: 'The Local Group', distractors: ['The Virgo Cluster', 'The Fornax Cluster', 'The Coma Cluster'] },
-        { tier: 'deep', focus: 'laniakea', distance: 430, question: 'The Local Group is part of which supercluster?', correct: 'Laniakea', distractors: ['The Coma Supercluster', 'The Hercules Supercluster', 'The Shapley Supercluster'] },
-        { tier: 'deep', focus: 'sloan-great-wall', distance: 500, question: 'Laniakea is one node in which vast pattern?', correct: 'The Cosmic Web', distractors: ['The Local Group', 'The Virgo Cluster', 'The CMB Horizon'] },
-        { tier: 'deep', focus: 'cmb-horizon', distance: 760, question: 'The Cosmic Web fills which ultimate boundary?', correct: 'The Observable Universe', distractors: ['The Milky Way', 'The Local Group', 'The Andromeda Galaxy'] }
-      ] }
-  ];
-
   var TIERS = {
     solar: 'Solar System',
     neighborhood: 'Local Interstellar Neighborhood',
@@ -1397,7 +1351,7 @@
     cosmicweb: 'Cosmic Web & Horizon'
   };
 
-  var api = { objects: OBJECTS, ladders: LADDERS, tiers: TIERS };
+  var api = { objects: OBJECTS, tiers: TIERS };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.COSMIC_DATA = api;
 })(typeof window !== 'undefined' ? window : this);

@@ -1,6 +1,6 @@
 /* ============================================================================
    Cosmic Atlas ID — game.js
-   UI + gameplay controller: Spotter Quiz, Scale Ladder, Field Guide,
+   UI + gameplay controller: Spotter Quiz, Field Guide,
    telemetry, settings, persistence, sound.
    ============================================================================ */
 (function () {
@@ -27,6 +27,7 @@
     return {
       score: 0, streak: 0, best: 0, answered: 0, correct: 0,
       mastery: {},
+      recentQ: [],
       settings: { labels: true, orbits: true, trueScale: false, sound: true, typeMode: false }
     };
   }
@@ -81,16 +82,12 @@
     quizTimerBar: $('quiz-timer-bar'), quizFreeClue: $('quiz-free-clue'), quizClues: $('quiz-clues'),
     quizOptions: $('quiz-options'), quizTypeRow: $('quiz-type-row'), quizTypeInput: $('quiz-type-input'),
     quizFeedback: $('quiz-feedback'), quizNext: $('quiz-next'),
-    ladderCard: $('ladder-card'), ladderProgress: $('ladder-progress'),
-    ladderQuestion: $('ladder-question'), ladderOptions: $('ladder-options'),
-    ladderFeedback: $('ladder-feedback'), ladderPicker: $('ladder-picker'),
     tierBadge: $('tier-badge'),
     timeReadout: $('time-readout')
   };
 
   var mode = 'free';
   var quiz = null;
-  var ladder = null;
   var lastTierSwitch = 0;
   var guideTierFilter = 'all';
 
@@ -173,13 +170,12 @@
   function setMode(m, quizId) {
     mode = m;
     // Body class lets CSS shift the Field Guide out from under the
-    // quiz / ladder card (they share the same top-left slot).
+    // quiz card (they share the same top-left slot).
     document.body.classList.toggle('in-mode', m !== 'free');
     document.querySelectorAll('.mode-btn').forEach(function (b) {
       b.classList.toggle('active', b.getAttribute('data-mode') === m);
     });
     els.quizCard.classList.toggle('hidden', m !== 'quiz');
-    els.ladderCard.classList.toggle('hidden', m !== 'ladder');
     // A live question must never sit next to the panel that names the
     // answer; telemetry reopens automatically when the quiz is answered.
     if (m !== 'free') {
@@ -189,28 +185,58 @@
     // Always tear down the other mode's state: an abandoned quiz must not
     // keep its 45s timer running in the background (phantom timeout).
     if (m !== 'quiz') cleanupQuiz();
-    if (m !== 'ladder') cleanupLadder();
     if (m === 'quiz') startQuiz(quizId);
-    else if (m === 'ladder') startLadder();
   }
 
   /* --- Spotter Quiz ------------------------------------------------------------------------- */
 
+  // Remember recently asked (object, question-type) pairs so the spotter
+  // keeps serving fresh combinations. With 118 objects and up to 8 question
+  // types that is ~900 unique questions before anything can repeat.
+  var RECENT_Q_LIMIT = 80;
+
+  function qKey(id, type) { return id + ':' + type; }
+
+  function askedRecently(id, type) {
+    return save.recentQ.indexOf(qKey(id, type)) !== -1;
+  }
+
+  function rememberQuestion(id, type) {
+    save.recentQ.push(qKey(id, type));
+    while (save.recentQ.length > RECENT_Q_LIMIT) save.recentQ.shift();
+  }
+
   function pickQuizTarget(forcedId) {
     if (forcedId && byId[forcedId]) return byId[forcedId];
-    var unmastered = DATA.objects.filter(function (o) { return !save.mastery[o.id]; });
+    // Prefer objects not asked about recently, then unmastered ones.
+    var recentIds = {};
+    save.recentQ.forEach(function (k) { recentIds[k.split(':')[0]] = true; });
+    function fresh(list) {
+      return list.filter(function (o) { return !recentIds[o.id]; });
+    }
+    var unmastered = fresh(DATA.objects.filter(function (o) { return !save.mastery[o.id]; }));
     if (unmastered.length && Math.random() < 0.6) {
       return unmastered[Math.floor(Math.random() * unmastered.length)];
     }
-    return DATA.objects[Math.floor(Math.random() * DATA.objects.length)];
+    var untouched = fresh(DATA.objects);
+    var pool = untouched.length ? untouched : DATA.objects;
+    return pool[Math.floor(Math.random() * pool.length)];
   }
 
   function startQuiz(forcedId) {
     cleanupQuiz();
     var target = pickQuizTarget(forcedId);
 
-    // Generate a dynamic question (identify, distance, period, class, parent, tier, comparison, ordinal)
-    var qData = Core.generateQuestion(target, DATA.objects, byId, DATA.tiers);
+    // Generate a dynamic question (identify, distance, period, class, parent,
+    // tier, comparison, ordinal), re-rolling up to 12 times to avoid a
+    // recently-asked (object, type) combination.
+    var qData = null;
+    for (var attempt = 0; attempt < 12; attempt++) {
+      var q = Core.generateQuestion(target, DATA.objects, byId, DATA.tiers);
+      if (!q) break;
+      qData = q;
+      if (!askedRecently(target.id, q.type)) break;
+    }
     if (!qData) {
       // Fallback to classic identify
       qData = {
@@ -220,6 +246,7 @@
         distractorIds: null, clues: target.clues || [], difficulty: target.difficulty || 1
       };
     }
+    rememberQuestion(target.id, qData.type);
 
     quiz = {
       target: target, qData: qData, answered: false, hintsUsed: [],
@@ -406,117 +433,6 @@
     if (quiz && quiz.target) engine.setMystery(quiz.target.id, false);
     quiz = null;
   }
-
-  /* --- Scale Ladder ---------------------------------------------------------------------------- */
-
-  function startLadder() {
-    cleanupLadder();
-    ladder = { chain: null, step: 0, earned: 0 };
-    els.ladderPicker.innerHTML = '';
-    els.ladderQuestion.classList.add('hidden');
-    els.ladderOptions.classList.add('hidden');
-    els.ladderFeedback.classList.add('hidden');
-    els.ladderProgress.textContent = 'CHOOSE A LADDER';
-    DATA.ladders.forEach(function (chain) {
-      var btn = document.createElement('button');
-      btn.className = 'ladder-pick';
-      btn.innerHTML = '<strong>' + chain.title + '</strong><span>' + chain.steps.length + ' steps · ' +
-        byId[chain.start].name + ' → Observable Universe</span>';
-      btn.addEventListener('click', function () { pickChain(chain); });
-      els.ladderPicker.appendChild(btn);
-    });
-    els.ladderPicker.classList.remove('hidden');
-  }
-
-  function pickChain(chain) {
-    ladder.chain = chain;
-    ladder.step = 0;
-    ladder.earned = 0;
-    els.ladderPicker.classList.add('hidden');
-    els.ladderQuestion.classList.remove('hidden');
-    els.ladderOptions.classList.remove('hidden');
-    goToObject(chain.start, 18);
-    showLadderStep();
-  }
-
-  function showLadderStep() {
-    var step = ladder.chain.steps[ladder.step];
-    els.ladderProgress.textContent = 'STEP ' + (ladder.step + 1) + ' / ' + ladder.chain.steps.length +
-      '  ·  +' + ladder.earned + ' pts';
-    els.ladderQuestion.textContent = step.question;
-    els.ladderFeedback.classList.add('hidden');
-
-    var options = Core.shuffle([step.correct].concat(step.distractors));
-    els.ladderOptions.innerHTML = '';
-    options.forEach(function (text, i) {
-      var btn = document.createElement('button');
-      btn.className = 'option-btn';
-      btn.innerHTML = '<span class="opt-key">' + (i + 1) + '</span>' + text;
-      btn.addEventListener('click', function () { answerLadder(text, btn); });
-      els.ladderOptions.appendChild(btn);
-    });
-
-    // Fly to the container for this step
-    var e = engine.getEntry(step.focus);
-    if (e && e.tierGroup !== engine.tier) {
-      transitionToTier(step.tier, step.focus, step.distance);
-    } else {
-      engine.flyTo(step.focus, { distance: step.distance });
-    }
-  }
-
-  function answerLadder(text, btn) {
-    var step = ladder.chain.steps[ladder.step];
-    var fb = els.ladderFeedback;
-    fb.classList.remove('hidden');
-    if (text === step.correct) {
-      ladder.earned += 150;
-      save.score += 150;
-      sfx('step');
-      fb.className = 'feedback good';
-      fb.textContent = '✓ Correct! +' + 150 + ' pts — zooming out…';
-      updateHUD(); persist();
-      ladder.step++;
-      setTimeout(function () {
-        // Guard: the player may have ended/left ladder mode during the
-        // 1100ms wait, in which case cleanupLadder() nulled this out.
-        if (!ladder || !ladder.chain) return;
-        if (ladder.step >= ladder.chain.steps.length) ladderComplete();
-        else showLadderStep();
-      }, 1100);
-    } else {
-      ladder.earned = Math.max(0, ladder.earned - 25);
-      save.score = Math.max(0, save.score - 25); // make the penalty real
-      save.streak = 0;
-      btn.disabled = true;
-      fb.className = 'feedback bad';
-      fb.textContent = '✗ Not quite (−25 pts). Try again — look at what contains this view.';
-      sfx('wrong');
-      updateHUD(); persist();
-    }
-  }
-
-  function ladderComplete() {
-    var bonus = 250;
-    save.score += bonus;
-    updateHUD(); persist();
-    els.ladderProgress.textContent = 'LADDER COMPLETE';
-    els.ladderQuestion.textContent = 'You climbed from ' + byId[ladder.chain.start].name +
-      ' to the edge of the observable universe.';
-    els.ladderOptions.innerHTML = '';
-    var fb = els.ladderFeedback;
-    fb.classList.remove('hidden');
-    fb.className = 'feedback good';
-    fb.textContent = '🏆 Complete! Step points +' + ladder.earned + ' + completion bonus +' + bonus + ' pts.';
-    var again = document.createElement('button');
-    again.className = 'option-btn';
-    again.textContent = '↺ Play another ladder';
-    again.addEventListener('click', function () { startLadder(); });
-    els.ladderOptions.appendChild(again);
-    sfx('correct');
-  }
-
-  function cleanupLadder() { ladder = null; }
 
   /* --- Field Guide ------------------------------------------------------------------------------ */
 
@@ -714,7 +630,7 @@
     toast('Crossing into the Local Interstellar Neighborhood…');
   });
 
-  /* --- Buttons: modes, guide, quiz, ladder --------------------------------------------------------------- */
+  /* --- Buttons: modes, guide, quiz --------------------------------------------------------------- */
 
   document.querySelectorAll('.mode-btn').forEach(function (b) {
     b.addEventListener('click', function () { setMode(b.getAttribute('data-mode')); sfx('click'); });
@@ -743,8 +659,6 @@
   els.quizTypeInput.addEventListener('keydown', function (ev) {
     if (ev.key === 'Enter') answerQuiz(null, true);
   });
-
-  $('ladder-quit').addEventListener('click', function () { setMode('free'); });
 
   /* --- Keyboard ------------------------------------------------------------------------------- */
 
@@ -776,9 +690,6 @@
       if (mode === 'quiz' && quiz && !quiz.answered && !save.settings.typeMode) {
         var btns = els.quizOptions.querySelectorAll('button');
         if (btns[idx]) btns[idx].click();
-      } else if (mode === 'ladder' && ladder && ladder.chain) {
-        var btns2 = els.ladderOptions.querySelectorAll('button');
-        if (btns2[idx]) btns2[idx].click();
       }
     }
   });

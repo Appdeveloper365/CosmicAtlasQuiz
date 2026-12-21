@@ -19,9 +19,7 @@
 <header id="topbar">
   <div class="brand"><span class="brand-mark">✦</span> COSMIC ATLAS <em>ID</em></div>
   <nav class="modes" aria-label="Game modes">
-    <button class="mode-btn active" data-mode="free">Free Fly</button>
     <button class="mode-btn" data-mode="quiz">Spotter Quiz</button>
-    <button class="mode-btn" data-mode="ladder">Scale Ladder</button>
   </nav>
   <div class="hud-stats" aria-label="Score">
     <div class="stat"><label>SCORE</label><span id="stat-score">0</span></div>
@@ -68,16 +66,6 @@
   </div>
 </section>
 
-<!-- Scale Ladder card -->
-<section id="ladder-card" class="card hidden" aria-label="Scale ladder">
-  <div class="card-head"><span>SCALE LADDER</span><span id="ladder-progress"></span></div>
-  <div id="ladder-picker"></div>
-  <p id="ladder-question" class="hidden"></p>
-  <div id="ladder-options" class="hidden"></div>
-  <div id="ladder-feedback" class="feedback hidden" aria-live="polite"></div>
-  <div class="card-actions"><button id="ladder-quit">End ladder</button></div>
-</section>
-
 <!-- Bottom control bar -->
 <div id="bottombar">
   <div class="group">
@@ -113,14 +101,12 @@
     <h1><span class="brand-mark">✦</span> COSMIC ATLAS ID</h1>
     <p class="tagline">A 3D identification game from the Solar System to the edge of the observable universe.</p>
     <div class="intro-modes">
-      <button data-start="quiz">🎯 Spotter Quiz<small>Identify mystery objects from progressive clues</small></button>
-      <button data-start="ladder">🪜 Scale Ladder<small>Zoom out through the cosmos, naming each containing structure</small></button>
-      <button data-start="free">🧭 Free Fly<small>Explore the atlas &amp; study the Field Guide</small></button>
+      <button data-start="quiz">🎯 Start Spotter Quiz<small>Identify mystery objects from progressive clues — every question is different</small></button>
     </div>
     <ul class="howto">
       <li><b>Spotter Quiz</b> — a mystery object appears as a silhouette. Buy clues, beat the clock, build your streak.</li>
-      <li><b>Scale Ladder</b> — start at Europa (or the Moon) and zoom out tier by tier, naming what contains what.</li>
-      <li><b>Free Fly</b> — click or tap any object (mouse or touch) to get a question about it; zoom far out to cross into the Deep Sky tier.</li>
+      <li><b>Varied questions</b> — identify, distance, orbital period, class, parent, tier, comparison and ranking questions keep every round fresh.</li>
+      <li><b>Explore</b> — tap any object in the atlas to get a question about it; the Field Guide tracks what you've identified.</li>
     </ul>
     <p class="honesty"><b>Scale honesty:</b> no single linear coordinate system can hold a moon orbit and a galaxy filament, so each tier uses logarithmic / power-law distance compression. Every object is badged <b>catalogue-positioned</b>, <b>reconstructed</b>, or <b>illustrative</b> — check the telemetry panel.</p>
     <p class="intro-note">Planet &amp; Moon maps: <a href="https://www.solarsystemscope.com/textures/">Solar System Scope</a> (NASA-derived, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · Catalogue data: JPL SBDB, NASA Exoplanet Archive, SIMBAD.</p>

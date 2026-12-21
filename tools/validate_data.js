@@ -46,18 +46,6 @@ DATA.objects.forEach(o => {
   if (o.parentId && !ids.has(o.parentId)) err(o.id + ': unknown parentId "' + o.parentId + '"');
 });
 
-// Ladders: focus targets must exist, steps well-formed
-DATA.ladders.forEach(chain => {
-  if (!ids.has(chain.start)) err('ladder ' + chain.id + ': unknown start "' + chain.start + '"');
-  if (!chain.steps || !chain.steps.length) err('ladder ' + chain.id + ': no steps');
-  chain.steps.forEach((s, i) => {
-    if (!ids.has(s.focus)) err('ladder ' + chain.id + ' step ' + i + ': unknown focus "' + s.focus + '"');
-    if (!s.question || !s.correct) err('ladder ' + chain.id + ' step ' + i + ': missing question/correct');
-    if (!Array.isArray(s.distractors) || s.distractors.length !== 3) err('ladder ' + chain.id + ' step ' + i + ': needs 3 distractors');
-    if (s.distractors.includes(s.correct)) err('ladder ' + chain.id + ' step ' + i + ': correct answer duplicated in distractors');
-  });
-});
-
 // Coverage warnings
 const byTier = {};
 DATA.objects.forEach(o => { byTier[o.tier] = (byTier[o.tier] || 0) + 1; });
@@ -65,7 +53,7 @@ if ((byTier.solar || 0) < 20) warn('solar tier has fewer than 20 objects');
 if ((byTier.cosmicweb || 0) < 3) warn('cosmicweb tier has fewer than 3 objects');
 
 console.log('Cosmic Atlas ID — catalogue validation');
-console.log('Objects: ' + DATA.objects.length + '  |  Ladders: ' + DATA.ladders.length);
+console.log('Objects: ' + DATA.objects.length);
 console.log('By tier: ' + Object.entries(byTier).map(([t, n]) => t + '=' + n).join(', '));
 
 if (warnings.length) {

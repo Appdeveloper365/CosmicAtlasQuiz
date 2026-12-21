@@ -69,7 +69,7 @@
     this.settings = { labels: true, orbits: true, trueScale: false };
     this.elapsed = 0;
 
-    // Card-aware view shift: while a quiz/ladder card is open the rendered
+    // Card-aware view shift: while a quiz card is open the rendered
     // view is offset so the mystery object lands in the free screen area
     // instead of hiding behind the card. Applied via camera view offset, so
     // labels, the reticle and click picking all stay consistent.
@@ -833,10 +833,8 @@
     var w = this.canvas.clientWidth || window.innerWidth;
     var h = this.canvas.clientHeight || window.innerHeight;
     var quiz = document.getElementById('quiz-card');
-    var ladder = document.getElementById('ladder-card');
     var el = null;
     if (quiz && !quiz.classList.contains('hidden')) el = quiz;
-    else if (ladder && !ladder.classList.contains('hidden')) el = ladder;
 
     var tx = 0, ty = 0;
     if (el) {
