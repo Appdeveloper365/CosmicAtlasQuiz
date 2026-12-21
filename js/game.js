@@ -358,7 +358,9 @@
     updateHUD();
     persist();
     renderGuide();
-    showInfo(target.id);
+    // Load the answer's details into the gear pill instead of popping the
+    // panel open — the user opens it only if they tap the gear.
+    showInfo(target.id, false);
   }
 
   function quizTimeout() {
@@ -590,7 +592,7 @@
     if (telLastId) $('tel-toggle').classList.remove('hidden');
   }
 
-  function showInfo(id) {
+  function showInfo(id, autoOpen) {
     var o = byId[id];
     if (!o) return;
     els.telName.textContent = o.name;
@@ -619,13 +621,18 @@
       '<p class="tag-desc">' + tagDesc + '</p>' +
       '<p class="tel-lore">' + o.lore + '</p>' +
       '<button id="tel-quiz" class="primary">🎯 Quiz me on this</button>';
-    els.telemetry.classList.remove('hidden');
     var qb = $('tel-quiz');
     // Pass the id through setMode: calling setMode('quiz') *and* startQuiz(id)
     // would start a second random quiz whose delayed tier transition can
     // hijack the camera and scene mid-flight.
     if (qb) qb.addEventListener('click', function () { setMode('quiz', id); });
     telLastId = id;
+    if (autoOpen === false) {
+      // Keep the panel collapsed; just arm the gear so the user can open it.
+      $('tel-toggle').classList.remove('hidden');
+      return;
+    }
+    els.telemetry.classList.remove('hidden');
     $('tel-toggle').classList.add('hidden');
     scheduleTelAutoHide();
   }
@@ -648,7 +655,8 @@
       // Selecting an object generates a spotter question about it: the
       // camera flies to the target and a quiz starts on that exact
       // object. Telemetry (which would spoil the name) stays closed
-      // until the question is answered — showInfo() reopens it then.
+      // until the question is answered — the gear pill then arms with
+      // the answer's details, and the user taps it to open the panel.
       setMode('quiz', id);
     }
   });

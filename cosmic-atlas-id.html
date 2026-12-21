@@ -4821,9 +4821,9 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
       var p = Core.keplerPosition(o.orbit, self.simYears);
       var r = Math.max(p.r, 1e-6);
       if (e.parentId && e.parentId !== 'sun') {
-        // Moon: direction from Kepler, radius from locator scale.
-        var mr = e.moonOrbitRadius || 2;
-        e.node.position.set(p.x / r * mr, p.y / r * mr, p.z / r * mr);
+        // Moons stay fixed at their initial offset — no orbital motion,
+        // so they don't wheel around their planet as sim time advances.
+        return;
       } else {
         var d = Core.compressSolarDistance(r);
         e.node.position.set(p.x / r * d, p.y / r * d, p.z / r * d);
@@ -5738,7 +5738,9 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
     updateHUD();
     persist();
     renderGuide();
-    showInfo(target.id);
+    // Load the answer's details into the gear pill instead of popping the
+    // panel open — the user opens it only if they tap the gear.
+    showInfo(target.id, false);
   }
 
   function quizTimeout() {
@@ -5970,7 +5972,7 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
     if (telLastId) $('tel-toggle').classList.remove('hidden');
   }
 
-  function showInfo(id) {
+  function showInfo(id, autoOpen) {
     var o = byId[id];
     if (!o) return;
     els.telName.textContent = o.name;
@@ -5999,13 +6001,18 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
       '<p class="tag-desc">' + tagDesc + '</p>' +
       '<p class="tel-lore">' + o.lore + '</p>' +
       '<button id="tel-quiz" class="primary">🎯 Quiz me on this</button>';
-    els.telemetry.classList.remove('hidden');
     var qb = $('tel-quiz');
     // Pass the id through setMode: calling setMode('quiz') *and* startQuiz(id)
     // would start a second random quiz whose delayed tier transition can
     // hijack the camera and scene mid-flight.
     if (qb) qb.addEventListener('click', function () { setMode('quiz', id); });
     telLastId = id;
+    if (autoOpen === false) {
+      // Keep the panel collapsed; just arm the gear so the user can open it.
+      $('tel-toggle').classList.remove('hidden');
+      return;
+    }
+    els.telemetry.classList.remove('hidden');
     $('tel-toggle').classList.add('hidden');
     scheduleTelAutoHide();
   }
@@ -6028,7 +6035,8 @@ button.primary:hover { background: rgba(110, 231, 255, 0.25); }
       // Selecting an object generates a spotter question about it: the
       // camera flies to the target and a quiz starts on that exact
       // object. Telemetry (which would spoil the name) stays closed
-      // until the question is answered — showInfo() reopens it then.
+      // until the question is answered — the gear pill then arms with
+      // the answer's details, and the user taps it to open the panel.
       setMode('quiz', id);
     }
   });

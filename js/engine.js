@@ -397,9 +397,9 @@
       var p = Core.keplerPosition(o.orbit, self.simYears);
       var r = Math.max(p.r, 1e-6);
       if (e.parentId && e.parentId !== 'sun') {
-        // Moon: direction from Kepler, radius from locator scale.
-        var mr = e.moonOrbitRadius || 2;
-        e.node.position.set(p.x / r * mr, p.y / r * mr, p.z / r * mr);
+        // Moons stay fixed at their initial offset — no orbital motion,
+        // so they don't wheel around their planet as sim time advances.
+        return;
       } else {
         var d = Core.compressSolarDistance(r);
         e.node.position.set(p.x / r * d, p.y / r * d, p.z / r * d);
