@@ -787,11 +787,24 @@
 
   /* --- Main loop ----------------------------------------------------------------------------------- */
 
+  // Readiness signal for the native iOS loading overlay (ContentView.swift
+  // polls window.__COSMIC_READY__). Set once the engine has rendered its
+  // first frame, so the splash hides exactly when the atlas is on screen —
+  // not merely when the HTML finished parsing (the 1.4 MB bundle with
+  // inlined base64 textures keeps decoding well after that).
+  var readySignaled = false;
+  function signalReady() {
+    if (readySignaled) return;
+    readySignaled = true;
+    window.__COSMIC_READY__ = true;
+  }
+
   var lastT = performance.now();
   function frame(now) {
     var dt = Math.min(0.05, (now - lastT) / 1000);
     lastT = now;
     engine.update(dt);
+    signalReady();
 
     if (quiz && !quiz.answered) updateQuizTimer(now);
 
